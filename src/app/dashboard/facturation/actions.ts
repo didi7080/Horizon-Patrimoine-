@@ -26,7 +26,7 @@ export async function demarrerAbonnement(planChoisi?: Plan, intervalle: Interval
     if (!priceId) {
       throw new Error(
         plan === "premium"
-          ? "La formule Premium (outils de calcul) n'est pas encore configurée par ArtisanRDV."
+          ? "La formule Premium (études & calculs) n'est pas encore configurée par ArtisanRDV."
           : "La facturation en ligne n'est pas encore configurée par ArtisanRDV.",
       );
     }

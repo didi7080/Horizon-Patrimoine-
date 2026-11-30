@@ -28,7 +28,7 @@ export async function getEntrepriseAvecOutils(): Promise<ContexteOutils> {
   const contexte = await getEntrepriseContext();
   const plan = await planActuelEntreprise(contexte.entreprise.id, contexte.entreprise.nb_salaries);
   if (!accesOutilsCalcul(plan)) {
-    return { ok: false, erreur: "Les outils de calcul nécessitent la formule Premium." };
+    return { ok: false, erreur: "Les études & calculs nécessitent la formule Premium." };
   }
   return { ok: true, ...contexte };
 }
@@ -87,7 +87,7 @@ export async function enregistrerModule(formData: FormData): Promise<Resultat<{ 
     const { entreprise } = contexte;
     const id = String(formData.get("id") ?? "").trim() || null;
     const nom = String(formData.get("nom") ?? "").trim();
-    if (!nom) throw new Error("Le nom du module est requis.");
+    if (!nom) throw new Error("Le nom du modèle est requis.");
     const champs = parserChamps(String(formData.get("champs") ?? "[]"));
     const formules = parserFormules(String(formData.get("formules") ?? "[]"));
 
