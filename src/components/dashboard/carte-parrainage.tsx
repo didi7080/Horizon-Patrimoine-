@@ -27,8 +27,8 @@ export function CarteParrainage({ entrepriseId }: { entrepriseId: string }) {
         <Gift className="size-4 text-brand" /> Parrainez un autre artisan
       </p>
       <p className="text-sm text-muted">
-        Partagez votre lien : vous recevez chacun un mois offert dès que l’artisan parrainé règle son premier
-        abonnement.
+        Partagez votre lien : l’artisan parrainé reçoit un mois offert dès son premier règlement, et vous touchez 10%
+        de son abonnement chaque mois tant qu’il reste client.
       </p>
       <Button type="button" variant="outline" size="sm" onClick={copierLien}>
         {copie ? <Check className="size-3.5" /> : <Copy className="size-3.5" />} Copier mon lien de parrainage

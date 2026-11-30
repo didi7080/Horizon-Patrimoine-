@@ -1,7 +1,8 @@
-import { getStripe, planEffectif, getPrixAbonnementCents } from "@/lib/stripe";
+import * as Sentry from "@sentry/nextjs";
+import { getStripe } from "@/lib/stripe";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-const JOURS_ESSAI_OFFERT = 30;
+const POURCENTAGE_COMMISSION_PARRAINAGE = 0.1;
 
 async function crediterCompteStripe(
   stripe: NonNullable<ReturnType<typeof getStripe>>,
@@ -17,11 +18,10 @@ async function crediterCompteStripe(
 }
 
 /**
- * Récompense le parrainage entre artisans à la première facturation réelle du
- * filleul (jamais à l'inscription, pour éviter les faux parrainages) : un mois
- * offert au filleul et à son parrain. Si le parrain n'a pas encore de compte
- * Stripe (encore en essai gratuit), on prolonge son essai de 30 jours à la
- * place, le résultat étant équivalent pour lui.
+ * Offre un mois gratuit au filleul à sa première facturation réelle (jamais à
+ * l'inscription, pour éviter les faux parrainages). La récompense du parrain
+ * est désormais une commission récurrente (voir verserCommissionParrainage),
+ * versée à chaque facture payée par le filleul, pas seulement la première.
  */
 export async function appliquerRecompenseParrainage(entrepriseId: string, montantPayeCents: number | null): Promise<void> {
   const admin = createAdminClient();
@@ -44,30 +44,58 @@ export async function appliquerRecompenseParrainage(entrepriseId: string, montan
     await crediterCompteStripe(stripe, abonnementFilleul.stripe_customer_id, montantPayeCents, "Mois offert — parrainage ArtisanRDV");
   }
 
-  const { data: parrain } = await admin
-    .from("entreprises")
-    .select("id, nb_salaries")
-    .eq("id", filleul.parraine_par_id)
-    .maybeSingle();
-  if (parrain) {
-    const { data: abonnementParrain } = await admin
-      .from("abonnements")
-      .select("plan, stripe_customer_id, essai_fin")
-      .eq("entreprise_id", parrain.id)
-      .maybeSingle();
+  await admin.from("entreprises").update({ parrainage_recompense_le: new Date().toISOString() }).eq("id", filleul.id);
+}
 
-    if (abonnementParrain?.stripe_customer_id) {
-      const plan = planEffectif(abonnementParrain.plan, parrain.nb_salaries);
-      const prixCents = await getPrixAbonnementCents(plan, parrain.nb_salaries);
-      if (prixCents) {
-        await crediterCompteStripe(stripe, abonnementParrain.stripe_customer_id, prixCents, "Mois offert — vous avez parrainé un artisan");
-      }
-    } else if (abonnementParrain) {
-      const nouvelleDate = new Date(abonnementParrain.essai_fin);
-      nouvelleDate.setDate(nouvelleDate.getDate() + JOURS_ESSAI_OFFERT);
-      await admin.from("abonnements").update({ essai_fin: nouvelleDate.toISOString() }).eq("entreprise_id", parrain.id);
+/**
+ * Verse au parrain 10% de chaque facture payée par son filleul, tant que
+ * celui-ci reste abonné — déclenché par chaque événement `invoice.paid`
+ * Stripe (donc automatiquement à chaque échéance, pas seulement la première).
+ * `stripe_invoice_id` est contraint unique en base : si Stripe redélivre le
+ * même événement, la deuxième tentative échoue silencieusement et personne
+ * n'est payé deux fois pour la même facture.
+ */
+export async function verserCommissionParrainage(
+  entrepriseId: string,
+  stripeInvoiceId: string,
+  montantPayeCents: number,
+): Promise<void> {
+  const admin = createAdminClient();
+  const stripe = getStripe();
+  if (!admin || !stripe) return;
+
+  const { data: filleul } = await admin
+    .from("entreprises")
+    .select("id, parraine_par_id")
+    .eq("id", entrepriseId)
+    .maybeSingle();
+  if (!filleul?.parraine_par_id) return;
+
+  const montantCommissionCents = Math.round(montantPayeCents * POURCENTAGE_COMMISSION_PARRAINAGE);
+  if (montantCommissionCents <= 0) return;
+
+  const { data: abonnementParrain } = await admin
+    .from("abonnements")
+    .select("stripe_customer_id")
+    .eq("entreprise_id", filleul.parraine_par_id)
+    .maybeSingle();
+  if (!abonnementParrain?.stripe_customer_id) return;
+
+  const { error } = await admin.from("parrainage_versements").insert({
+    parrain_entreprise_id: filleul.parraine_par_id,
+    filleul_entreprise_id: filleul.id,
+    stripe_invoice_id: stripeInvoiceId,
+    montant_verse_cents: montantCommissionCents,
+  });
+  if (error) {
+    if (error.code !== "23505") {
+      console.error("Échec de l'enregistrement de la commission de parrainage:", error.message);
+      Sentry.captureMessage("Échec de l'enregistrement de la commission de parrainage", {
+        extra: { entrepriseId, stripeInvoiceId, erreur: error.message },
+      });
     }
+    return;
   }
 
-  await admin.from("entreprises").update({ parrainage_recompense_le: new Date().toISOString() }).eq("id", filleul.id);
+  await crediterCompteStripe(stripe, abonnementParrain.stripe_customer_id, montantCommissionCents, "Commission de parrainage ArtisanRDV (10%)");
 }

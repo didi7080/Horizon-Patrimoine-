@@ -5,7 +5,7 @@ import { getStripe } from "@/lib/stripe";
 import { createAnonClient } from "@/lib/supabase/anon";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { envoyerBienvenue } from "@/lib/notifications/bienvenue";
-import { appliquerRecompenseParrainage } from "@/lib/parrainage";
+import { appliquerRecompenseParrainage, verserCommissionParrainage } from "@/lib/parrainage";
 
 export const runtime = "nodejs";
 
@@ -114,6 +114,18 @@ export async function POST(request: Request) {
           periodeFin,
           subscription.metadata?.plan,
         );
+      }
+      break;
+    }
+    case "invoice.paid": {
+      // Commission de parrainage récurrente : 10% de chaque facture payée par
+      // un filleul, reversés à son parrain (voir verserCommissionParrainage).
+      // Le metadata de l'abonnement est recopié sur la facture par Stripe
+      // (parent.subscription_details.metadata), pas besoin d'un appel API en plus.
+      const facture = event.data.object as Stripe.Invoice;
+      const entrepriseId = facture.parent?.subscription_details?.metadata?.entreprise_id;
+      if (entrepriseId) {
+        await verserCommissionParrainage(entrepriseId, facture.id, facture.amount_paid);
       }
       break;
     }
