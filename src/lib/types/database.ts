@@ -1084,48 +1084,6 @@ export type Database = {
           },
         ]
       }
-      parrainage_versements: {
-        Row: {
-          created_at: string
-          filleul_entreprise_id: string
-          id: string
-          montant_verse_cents: number
-          parrain_entreprise_id: string
-          stripe_invoice_id: string
-        }
-        Insert: {
-          created_at?: string
-          filleul_entreprise_id: string
-          id?: string
-          montant_verse_cents: number
-          parrain_entreprise_id: string
-          stripe_invoice_id: string
-        }
-        Update: {
-          created_at?: string
-          filleul_entreprise_id?: string
-          id?: string
-          montant_verse_cents?: number
-          parrain_entreprise_id?: string
-          stripe_invoice_id?: string
-        }
-        Relationships: [
-          {
-            foreignKeyName: "parrainage_versements_filleul_entreprise_id_fkey"
-            columns: ["filleul_entreprise_id"]
-            isOneToOne: false
-            referencedRelation: "entreprises"
-            referencedColumns: ["id"]
-          },
-          {
-            foreignKeyName: "parrainage_versements_parrain_entreprise_id_fkey"
-            columns: ["parrain_entreprise_id"]
-            isOneToOne: false
-            referencedRelation: "entreprises"
-            referencedColumns: ["id"]
-          },
-        ]
-      }
       photos_intervention: {
         Row: {
           chemin_stockage: string
