@@ -11,6 +11,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${base}/recherche`, changeFrequency: "daily", priority: 0.8 },
     { url: `${base}/pour-les-artisans`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${base}/tarifs`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${base}/simulateurs`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/simulateurs/facturation`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/simulateurs/depenses`, changeFrequency: "monthly", priority: 0.7 },
+    { url: `${base}/simulateurs/tva`, changeFrequency: "monthly", priority: 0.7 },
     { url: `${base}/inscription`, changeFrequency: "monthly", priority: 0.5 },
   ];
 
