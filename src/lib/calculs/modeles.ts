@@ -358,7 +358,70 @@ export const MODELE_GENERIQUE: ModuleTemplate = {
   ],
 };
 
+/**
+ * Modèle transversal (proposé quel que soit le métier) : à partir du revenu
+ * visé et des charges, calcule ce qu'il faut facturer par mois, par jour,
+ * par heure et en nombre de chantiers. Le taux de charges est un champ
+ * libre plutôt qu'une liste de statuts : les formules de ce système ne
+ * portent que sur des champs numériques (voir evaluerFormule), donc un
+ * champ "select" ne peut pas piloter une formule différente selon le choix.
+ */
+export const MODELE_RENTABILITE: ModuleTemplate = {
+  nom: "Simulateur de rentabilité",
+  champs: [
+    { id: "salaire_net_vise", label: "Revenu net mensuel visé pour vous", type: "nombre", unite: "€", defaut: 2000 },
+    {
+      id: "charges_fixes_mensuelles",
+      label: "Charges fixes mensuelles (véhicule, assurances, local...)",
+      type: "nombre",
+      unite: "€",
+      defaut: 300,
+    },
+    {
+      id: "taux_charges_pourcent",
+      label: "Taux de charges sociales habituel",
+      type: "nombre",
+      unite: "%",
+      defaut: 22,
+      aide: "Dépend de votre statut (micro-entreprise, EI au réel, société). Pas sûr du taux ? Utilisez le simulateur public \"Combien dois-je facturer ?\" d'ArtisanRDV.",
+    },
+    { id: "jours_travailles_par_mois", label: "Jours travaillés par mois", type: "nombre", unite: "j", defaut: 20 },
+    { id: "heures_par_jour", label: "Heures travaillées par jour", type: "nombre", unite: "h", defaut: 7 },
+    { id: "prix_moyen_chantier", label: "Panier moyen par chantier", type: "nombre", unite: "€", defaut: 800 },
+  ],
+  formules: [
+    {
+      id: "ca_mensuel_necessaire",
+      label: "Chiffre d'affaires mensuel nécessaire",
+      expression: "(salaire_net_vise + charges_fixes_mensuelles) / (1 - taux_charges_pourcent / 100)",
+      unite: "€",
+      decimales: 0,
+    },
+    {
+      id: "taux_journalier_necessaire",
+      label: "Taux journalier nécessaire",
+      expression: "ca_mensuel_necessaire / jours_travailles_par_mois",
+      unite: "€/j",
+      decimales: 0,
+    },
+    {
+      id: "taux_horaire_necessaire",
+      label: "Taux horaire nécessaire",
+      expression: "ca_mensuel_necessaire / (jours_travailles_par_mois * heures_par_jour)",
+      unite: "€/h",
+      decimales: 0,
+    },
+    {
+      id: "nb_chantiers_necessaires",
+      label: "Nombre de chantiers nécessaires par mois",
+      expression: "ceil(ca_mensuel_necessaire / prix_moyen_chantier)",
+      unite: "chantiers",
+      decimales: 0,
+    },
+  ],
+};
+
 export function modelesPourMetier(metier: string | null): ModuleTemplate[] {
-  if (metier && MODELES_PAR_METIER[metier]) return MODELES_PAR_METIER[metier];
-  return [MODELE_GENERIQUE];
+  const specifiques = metier && MODELES_PAR_METIER[metier] ? MODELES_PAR_METIER[metier] : [MODELE_GENERIQUE];
+  return [...specifiques, MODELE_RENTABILITE];
 }
