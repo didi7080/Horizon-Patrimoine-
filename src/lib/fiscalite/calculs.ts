@@ -1,10 +1,4 @@
-import {
-  COTISATIONS_MICRO,
-  FOURCHETTE_CHARGES_EI_REEL,
-  PLAFONDS_MICRO,
-  SEUILS_TVA,
-  type CategorieMicro,
-} from "./parametres";
+import { PLAFONDS_MICRO, SEUILS_TVA, type CategorieMicro } from "./parametres";
 
 export type StatutSimulation = CategorieMicro | "ei_reel";
 
@@ -25,6 +19,11 @@ export type ResultatFacturation = {
  * au revenu net visé avant application du taux. En EI au réel / société
  * (TNS), les cotisations portent sur le bénéfice (après charges) : les
  * frais fixes s'ajoutent après le calcul des cotisations sur le revenu net.
+ *
+ * Les taux sont fournis par l'appelant (pré-remplis selon le statut, mais
+ * modifiables) plutôt que déduits ici : un taux de cotisations réduit par
+ * l'ACRE, dégressif sur plusieurs années, ne peut pas être deviné depuis le
+ * seul statut.
  */
 export function calculerFacturation(params: {
   statut: StatutSimulation;
@@ -33,20 +32,34 @@ export function calculerFacturation(params: {
   joursTravaillesParMois: number;
   heuresParJour: number;
   versementLiberatoire: boolean;
+  tauxCotisations: number;
+  tauxVersementLiberatoire: number;
+  tauxChargesMin: number;
+  tauxChargesMax: number;
 }): ResultatFacturation {
-  const { statut, revenuNetViseMensuel, fraisFixesMensuels, joursTravaillesParMois, heuresParJour, versementLiberatoire } = params;
+  const {
+    statut,
+    revenuNetViseMensuel,
+    fraisFixesMensuels,
+    joursTravaillesParMois,
+    heuresParJour,
+    versementLiberatoire,
+    tauxCotisations,
+    tauxVersementLiberatoire,
+    tauxChargesMin,
+    tauxChargesMax,
+  } = params;
 
   let caMensuelMin: number;
   let caMensuelMax: number;
 
   if (statut === "ei_reel") {
-    const beneficeMin = revenuNetViseMensuel / (1 - FOURCHETTE_CHARGES_EI_REEL.min);
-    const beneficeMax = revenuNetViseMensuel / (1 - FOURCHETTE_CHARGES_EI_REEL.max);
-    caMensuelMin = beneficeMin + fraisFixesMensuels;
-    caMensuelMax = beneficeMax + fraisFixesMensuels;
+    const beneficeBas = revenuNetViseMensuel / (1 - tauxChargesMin);
+    const beneficeHaut = revenuNetViseMensuel / (1 - tauxChargesMax);
+    caMensuelMin = Math.min(beneficeBas, beneficeHaut) + fraisFixesMensuels;
+    caMensuelMax = Math.max(beneficeBas, beneficeHaut) + fraisFixesMensuels;
   } else {
-    const config = COTISATIONS_MICRO[statut];
-    const taux = config.tauxCotisations + (versementLiberatoire ? config.tauxVersementLiberatoire : 0);
+    const taux = tauxCotisations + (versementLiberatoire ? tauxVersementLiberatoire : 0);
     const ca = (revenuNetViseMensuel + fraisFixesMensuels) / (1 - taux);
     caMensuelMin = ca;
     caMensuelMax = ca;
@@ -76,15 +89,22 @@ export type ResultatDepenses = {
   netDisponible: number;
 };
 
-/** Ce qui reste d'un CA micro-entreprise après cotisations (et versement libératoire si actif). Les dépenses professionnelles ne sont jamais déductibles de ce calcul en micro-entreprise. */
+/**
+ * Ce qui reste d'un CA micro-entreprise après cotisations (et versement
+ * libératoire si actif). Les dépenses professionnelles ne sont jamais
+ * déductibles de ce calcul en micro-entreprise.
+ *
+ * tauxCotisations et tauxVersementLiberatoire sont fournis par l'appelant
+ * (pré-remplis selon la catégorie, mais modifiables — ACRE dégressif, etc).
+ */
 export function calculerDepenses(params: {
-  categorie: CategorieMicro;
   caMensuel: number;
   versementLiberatoire: boolean;
+  tauxCotisations: number;
+  tauxVersementLiberatoire: number;
 }): ResultatDepenses {
-  const config = COTISATIONS_MICRO[params.categorie];
-  const cotisations = params.caMensuel * config.tauxCotisations;
-  const impotVersementLiberatoire = params.versementLiberatoire ? params.caMensuel * config.tauxVersementLiberatoire : 0;
+  const cotisations = params.caMensuel * params.tauxCotisations;
+  const impotVersementLiberatoire = params.versementLiberatoire ? params.caMensuel * params.tauxVersementLiberatoire : 0;
   return {
     cotisations,
     impotVersementLiberatoire,

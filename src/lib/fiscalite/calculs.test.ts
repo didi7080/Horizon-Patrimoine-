@@ -10,6 +10,10 @@ describe("calculerFacturation", () => {
       joursTravaillesParMois: 20,
       heuresParJour: 8,
       versementLiberatoire: false,
+      tauxCotisations: 0.123,
+      tauxVersementLiberatoire: 0.01,
+      tauxChargesMin: 0.4,
+      tauxChargesMax: 0.45,
     });
     expect(resultat.caMensuelMin).toBeCloseTo(1000 / (1 - 0.123), 2);
     expect(resultat.caMensuelMin).toBe(resultat.caMensuelMax);
@@ -18,22 +22,19 @@ describe("calculerFacturation", () => {
   });
 
   it("ajoute le taux de versement libératoire quand actif", () => {
-    const sansVl = calculerFacturation({
-      statut: "service_bic",
+    const base = {
+      statut: "service_bic" as const,
       revenuNetViseMensuel: 2000,
       fraisFixesMensuels: 200,
       joursTravaillesParMois: 20,
       heuresParJour: 7,
-      versementLiberatoire: false,
-    });
-    const avecVl = calculerFacturation({
-      statut: "service_bic",
-      revenuNetViseMensuel: 2000,
-      fraisFixesMensuels: 200,
-      joursTravaillesParMois: 20,
-      heuresParJour: 7,
-      versementLiberatoire: true,
-    });
+      tauxCotisations: 0.212,
+      tauxVersementLiberatoire: 0.017,
+      tauxChargesMin: 0.4,
+      tauxChargesMax: 0.45,
+    };
+    const sansVl = calculerFacturation({ ...base, versementLiberatoire: false });
+    const avecVl = calculerFacturation({ ...base, versementLiberatoire: true });
     expect(avecVl.caMensuelMin).toBeGreaterThan(sansVl.caMensuelMin);
   });
 
@@ -45,6 +46,26 @@ describe("calculerFacturation", () => {
       joursTravaillesParMois: 20,
       heuresParJour: 8,
       versementLiberatoire: false,
+      tauxCotisations: 0,
+      tauxVersementLiberatoire: 0,
+      tauxChargesMin: 0.4,
+      tauxChargesMax: 0.45,
+    });
+    expect(resultat.caMensuelMax).toBeGreaterThan(resultat.caMensuelMin);
+  });
+
+  it("trie min/max même si l'appelant inverse les deux taux de charges EI au réel", () => {
+    const resultat = calculerFacturation({
+      statut: "ei_reel",
+      revenuNetViseMensuel: 2500,
+      fraisFixesMensuels: 300,
+      joursTravaillesParMois: 20,
+      heuresParJour: 8,
+      versementLiberatoire: false,
+      tauxCotisations: 0,
+      tauxVersementLiberatoire: 0,
+      tauxChargesMin: 0.45,
+      tauxChargesMax: 0.4,
     });
     expect(resultat.caMensuelMax).toBeGreaterThan(resultat.caMensuelMin);
   });
@@ -57,6 +78,10 @@ describe("calculerFacturation", () => {
       joursTravaillesParMois: 20,
       heuresParJour: 8,
       versementLiberatoire: false,
+      tauxCotisations: 0.212,
+      tauxVersementLiberatoire: 0.017,
+      tauxChargesMin: 0.4,
+      tauxChargesMax: 0.45,
     });
     expect(resultat.plafondDepasse).toBe(true);
   });
@@ -64,17 +89,37 @@ describe("calculerFacturation", () => {
 
 describe("calculerDepenses", () => {
   it("calcule les cotisations et le net disponible sans versement libératoire", () => {
-    const resultat = calculerDepenses({ categorie: "vente", caMensuel: 1000, versementLiberatoire: false });
+    const resultat = calculerDepenses({
+      caMensuel: 1000,
+      versementLiberatoire: false,
+      tauxCotisations: 0.123,
+      tauxVersementLiberatoire: 0.01,
+    });
     expect(resultat.cotisations).toBeCloseTo(123, 2);
     expect(resultat.impotVersementLiberatoire).toBe(0);
     expect(resultat.netDisponible).toBeCloseTo(877, 2);
   });
 
   it("déduit aussi le versement libératoire quand actif", () => {
-    const resultat = calculerDepenses({ categorie: "service_bic", caMensuel: 2000, versementLiberatoire: true });
+    const resultat = calculerDepenses({
+      caMensuel: 2000,
+      versementLiberatoire: true,
+      tauxCotisations: 0.212,
+      tauxVersementLiberatoire: 0.017,
+    });
     expect(resultat.cotisations).toBeCloseTo(2000 * 0.212, 2);
     expect(resultat.impotVersementLiberatoire).toBeCloseTo(2000 * 0.017, 2);
     expect(resultat.netDisponible).toBeCloseTo(2000 - 2000 * 0.212 - 2000 * 0.017, 2);
+  });
+
+  it("applique un taux de cotisations personnalisé (ex. ACRE dégressif)", () => {
+    const resultat = calculerDepenses({
+      caMensuel: 2000,
+      versementLiberatoire: false,
+      tauxCotisations: 0.106,
+      tauxVersementLiberatoire: 0.017,
+    });
+    expect(resultat.cotisations).toBeCloseTo(2000 * 0.106, 2);
   });
 });
 

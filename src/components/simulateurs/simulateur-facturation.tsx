@@ -10,13 +10,17 @@ import { Label } from "@/components/ui/label";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { AvertissementSimulateur } from "./avertissement-simulateur";
 import { calculerFacturation, type StatutSimulation } from "@/lib/fiscalite/calculs";
-import { COTISATIONS_MICRO } from "@/lib/fiscalite/parametres";
+import { COTISATIONS_MICRO, FOURCHETTE_CHARGES_EI_REEL } from "@/lib/fiscalite/parametres";
 import { formatPrix } from "@/lib/utils";
 
 const OPTIONS_STATUT: { valeur: StatutSimulation; label: string }[] = [
   ...Object.entries(COTISATIONS_MICRO).map(([valeur, c]) => ({ valeur: valeur as StatutSimulation, label: c.label })),
   { valeur: "ei_reel", label: "Entreprise individuelle au réel / société (gérant TNS)" },
 ];
+
+function pct(valeurDecimale: number): string {
+  return String(Math.round(valeurDecimale * 1000) / 10);
+}
 
 export function SimulateurFacturation() {
   const idStatut = useId();
@@ -26,6 +30,22 @@ export function SimulateurFacturation() {
   const [jours, setJours] = useState("20");
   const [heures, setHeures] = useState("7");
   const [versementLiberatoire, setVersementLiberatoire] = useState(false);
+  const [tauxCotisationsPct, setTauxCotisationsPct] = useState(pct(COTISATIONS_MICRO.service_bic.tauxCotisations));
+  const [tauxVlPct, setTauxVlPct] = useState(pct(COTISATIONS_MICRO.service_bic.tauxVersementLiberatoire));
+  const [tauxChargesMinPct, setTauxChargesMinPct] = useState(pct(FOURCHETTE_CHARGES_EI_REEL.min));
+  const [tauxChargesMaxPct, setTauxChargesMaxPct] = useState(pct(FOURCHETTE_CHARGES_EI_REEL.max));
+
+  function onChangeStatut(valeur: StatutSimulation) {
+    setStatut(valeur);
+    if (valeur === "ei_reel") {
+      setTauxChargesMinPct(pct(FOURCHETTE_CHARGES_EI_REEL.min));
+      setTauxChargesMaxPct(pct(FOURCHETTE_CHARGES_EI_REEL.max));
+    } else {
+      const config = COTISATIONS_MICRO[valeur];
+      setTauxCotisationsPct(pct(config.tauxCotisations));
+      setTauxVlPct(pct(config.tauxVersementLiberatoire));
+    }
+  }
 
   const resultat = useMemo(
     () =>
@@ -36,8 +56,12 @@ export function SimulateurFacturation() {
         joursTravaillesParMois: Number(jours) || 1,
         heuresParJour: Number(heures) || 1,
         versementLiberatoire,
+        tauxCotisations: (Number(tauxCotisationsPct) || 0) / 100,
+        tauxVersementLiberatoire: (Number(tauxVlPct) || 0) / 100,
+        tauxChargesMin: (Number(tauxChargesMinPct) || 0) / 100,
+        tauxChargesMax: (Number(tauxChargesMaxPct) || 0) / 100,
       }),
-    [statut, revenuNetVise, fraisFixes, jours, heures, versementLiberatoire],
+    [statut, revenuNetVise, fraisFixes, jours, heures, versementLiberatoire, tauxCotisationsPct, tauxVlPct, tauxChargesMinPct, tauxChargesMaxPct],
   );
 
   const estFourchette = statut === "ei_reel";
@@ -47,7 +71,7 @@ export function SimulateurFacturation() {
       <Card className="space-y-4 p-5">
         <div className="space-y-1.5">
           <Label htmlFor={idStatut}>Votre statut</Label>
-          <Select value={statut} onValueChange={(v) => setStatut(v as StatutSimulation)}>
+          <Select value={statut} onValueChange={(v) => onChangeStatut(v as StatutSimulation)}>
             <SelectTrigger id={idStatut}>
               <SelectValue />
             </SelectTrigger>
@@ -60,6 +84,32 @@ export function SimulateurFacturation() {
             </SelectContent>
           </Select>
         </div>
+
+        {estFourchette ? (
+          <div className="grid gap-4 sm:grid-cols-2">
+            <div className="space-y-1.5">
+              <Label htmlFor="taux-charges-min">Taux de charges minimum (%)</Label>
+              <Input id="taux-charges-min" type="number" min="0" max="99" step="0.1" value={tauxChargesMinPct} onChange={(e) => setTauxChargesMinPct(e.target.value)} />
+            </div>
+            <div className="space-y-1.5">
+              <Label htmlFor="taux-charges-max">Taux de charges maximum (%)</Label>
+              <Input id="taux-charges-max" type="number" min="0" max="99" step="0.1" value={tauxChargesMaxPct} onChange={(e) => setTauxChargesMaxPct(e.target.value)} />
+            </div>
+            <p className="text-xs text-muted sm:col-span-2">
+              Pré-rempli à titre indicatif — à remplacer par votre propre taux de charges (il dépend de votre
+              bénéfice, de votre caisse, d&apos;éventuelles exonérations).
+            </p>
+          </div>
+        ) : (
+          <div className="space-y-1.5">
+            <Label htmlFor="taux-cotisations">Taux de cotisations sociales (%)</Label>
+            <Input id="taux-cotisations" type="number" min="0" max="99" step="0.1" value={tauxCotisationsPct} onChange={(e) => setTauxCotisationsPct(e.target.value)} />
+            <p className="text-xs text-muted">
+              Pré-rempli selon le statut choisi — modifiable si votre taux réel diffère (ex. ACRE, taux réduit
+              dégressif les premières années d&apos;activité).
+            </p>
+          </div>
+        )}
 
         <div className="grid gap-4 sm:grid-cols-2">
           <div className="space-y-1.5">
@@ -81,15 +131,23 @@ export function SimulateurFacturation() {
         </div>
 
         {!estFourchette && (
-          <label className="flex items-center gap-2 text-sm text-foreground">
-            <input
-              type="checkbox"
-              checked={versementLiberatoire}
-              onChange={(e) => setVersementLiberatoire(e.target.checked)}
-              className="size-4 rounded border-border-strong"
-            />
-            Versement libératoire de l&apos;impôt sur le revenu (soumis à condition de revenu fiscal de référence)
-          </label>
+          <div className="space-y-3">
+            <label className="flex items-center gap-2 text-sm text-foreground">
+              <input
+                type="checkbox"
+                checked={versementLiberatoire}
+                onChange={(e) => setVersementLiberatoire(e.target.checked)}
+                className="size-4 rounded border-border-strong"
+              />
+              Versement libératoire de l&apos;impôt sur le revenu (soumis à condition de revenu fiscal de référence)
+            </label>
+            {versementLiberatoire && (
+              <div className="space-y-1.5 pl-6">
+                <Label htmlFor="taux-vl">Taux de versement libératoire (%)</Label>
+                <Input id="taux-vl" type="number" min="0" max="10" step="0.1" className="max-w-32" value={tauxVlPct} onChange={(e) => setTauxVlPct(e.target.value)} />
+              </div>
+            )}
+          </div>
         )}
       </Card>
 
