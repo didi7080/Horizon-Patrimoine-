@@ -28,17 +28,24 @@ export async function appliquerRecompenseParrainage(entrepriseId: string, montan
   const stripe = getStripe();
   if (!admin || !stripe) return;
 
+  // Réclamation atomique : si une livraison webhook en double (ex. deux endpoints
+  // Stripe configurés en parallèle) arrive au même instant, une seule des deux
+  // mises à jour peut réussir — l'autre ne touche aucune ligne et s'arrête ici,
+  // ce qui évite de créditer deux mois offerts au lieu d'un.
   const { data: filleul } = await admin
     .from("entreprises")
-    .select("id, parraine_par_id, parrainage_recompense_le")
+    .update({ parrainage_recompense_le: new Date().toISOString() })
     .eq("id", entrepriseId)
+    .not("parraine_par_id", "is", null)
+    .is("parrainage_recompense_le", null)
+    .select("parraine_par_id")
     .maybeSingle();
-  if (!filleul?.parraine_par_id || filleul.parrainage_recompense_le) return;
+  if (!filleul?.parraine_par_id) return;
 
   const { data: abonnementFilleul } = await admin
     .from("abonnements")
     .select("stripe_customer_id")
-    .eq("entreprise_id", filleul.id)
+    .eq("entreprise_id", entrepriseId)
     .maybeSingle();
   if (abonnementFilleul?.stripe_customer_id && montantPayeCents) {
     await crediterCompteStripe(stripe, abonnementFilleul.stripe_customer_id, montantPayeCents, "Mois offert — parrainage ArtisanRDV");
@@ -68,6 +75,4 @@ export async function appliquerRecompenseParrainage(entrepriseId: string, montan
       await admin.from("abonnements").update({ essai_fin: nouvelleDate.toISOString() }).eq("entreprise_id", parrain.id);
     }
   }
-
-  await admin.from("entreprises").update({ parrainage_recompense_le: new Date().toISOString() }).eq("id", filleul.id);
 }
