@@ -49,6 +49,18 @@ export function ModuleEditor({
   function ajouterChamp() {
     setChamps((c) => [...c, { id: idAleatoire("champ"), label: "", type: "nombre" }]);
   }
+
+  /** Raccourci "enfantin" : une quantité, un prix par unité, et le total se calcule seul — sans écrire de formule. */
+  function ajouterLigneTarifee() {
+    const idQte = idAleatoire("champ");
+    const idPrix = idAleatoire("champ");
+    setChamps((c) => [
+      ...c,
+      { id: idQte, label: "Quantité", type: "nombre" as const },
+      { id: idPrix, label: "Prix unitaire", type: "nombre" as const, unite: "€" },
+    ]);
+    setFormules((f) => [...f, { id: idAleatoire("formule"), label: "Total", expression: `${idQte} * ${idPrix}`, unite: "€" }]);
+  }
   function modifierChamp(index: number, patch: Partial<Champ>) {
     setChamps((c) => c.map((champ, i) => (i === index ? { ...champ, ...patch } : champ)));
   }
@@ -131,11 +143,27 @@ export function ModuleEditor({
         />
       </Card>
 
+      <Card className="space-y-3 border-brand/30 bg-brand-light/40 p-4">
+        <div>
+          <h2 className="font-medium text-foreground">Ajouter un prix à l&apos;unité</h2>
+          <p className="text-sm text-muted">
+            Le plus simple pour commencer : une quantité, un prix pour chaque unité (ex. « 2 € le m² »), et
+            le total se calcule automatiquement. Pas besoin d&apos;écrire de formule.
+          </p>
+        </div>
+        <Button type="button" onClick={ajouterLigneTarifee}>
+          <Plus className="size-4" /> Ajouter un prix à l&apos;unité
+        </Button>
+      </Card>
+
       <Card className="space-y-4 p-4">
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-medium text-foreground">Champs à saisir</h2>
-            <p className="text-sm text-muted">Les informations que vous (ou votre salarié) renseignez sur le terrain.</p>
+            <p className="text-sm text-muted">
+              Plus avancé : les informations que vous (ou votre salarié) renseignez sur le terrain, à combiner
+              vous-même dans une formule ci-dessous.
+            </p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={ajouterChamp}>
             <Plus className="size-3.5" /> Ajouter un champ
@@ -206,8 +234,8 @@ export function ModuleEditor({
           <div>
             <h2 className="font-medium text-foreground">Vos formules</h2>
             <p className="text-sm text-muted">
-              Utilisez les identifiants des champs ci-dessus. Opérateurs : + − × (*) ÷ (/) puissance (^) et parenthèses.
-              Fonctions : min, max, round, abs, sqrt, pow, floor, ceil.
+              Plus avancé : utilisez les identifiants des champs ci-dessus. Opérateurs : + − × (*) ÷ (/) puissance (^)
+              et parenthèses. Fonctions : min, max, round, abs, sqrt, pow, floor, ceil.
             </p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={ajouterFormule}>
