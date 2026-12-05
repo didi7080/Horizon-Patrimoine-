@@ -90,6 +90,14 @@ export const MODELES_PAR_METIER: Record<string, ModuleTemplate[]> = {
           unite: "%",
           defaut: 90,
         },
+        {
+          id: "marge_securite_pourcent",
+          label: "Marge de sécurité",
+          type: "nombre",
+          unite: "%",
+          defaut: 15,
+          aide: "15% est une marge usuelle ; à ajuster selon votre pratique.",
+        },
       ],
       formules: [
         {
@@ -108,8 +116,8 @@ export const MODELES_PAR_METIER: Record<string, ModuleTemplate[]> = {
         },
         {
           id: "puissance_avec_marge",
-          label: "Puissance recommandée (marge de sécurité 15%)",
-          expression: "puissance_installee * 1.15",
+          label: "Puissance recommandée (avec marge de sécurité)",
+          expression: "puissance_installee * (1 + marge_securite_pourcent / 100)",
           unite: "kW",
           decimales: 2,
         },
