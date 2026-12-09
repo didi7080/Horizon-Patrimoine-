@@ -184,7 +184,9 @@ export async function structurerCompteRendu(texteBrut: string): Promise<Resultat
             "Réécris-les en compte-rendu de chantier clair et bien formé, en français, à la troisième personne ou neutre, " +
             "organisé si pertinent en sections courtes parmi : Travaux réalisés, Matériel utilisé ou manquant, Points de vigilance, Prochaines étapes " +
             "(n'inclus que les sections pour lesquelles les notes donnent effectivement de quoi écrire). " +
-            "N'invente aucune information absente des notes. Réponds uniquement avec le compte-rendu, sans préambule ni commentaire.\n\n" +
+            "N'invente aucune information absente des notes. " +
+            "Texte brut uniquement : pas de markdown (pas d'astérisques, pas de dièses, pas de tirets de puce) — les titres de section sur leur propre ligne suivis de deux-points, les phrases en dessous sur des lignes normales. " +
+            "Réponds uniquement avec le compte-rendu, sans préambule ni commentaire.\n\n" +
             `Notes : """${texte}"""`,
         },
       ],
