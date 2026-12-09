@@ -4,8 +4,91 @@ import { revalidatePath } from "next/cache";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { fichierSur, TYPES_JUSTIFICATIF } from "@/lib/upload-securise";
+import { getAnthropic, MODELE_ASSISTANT } from "@/lib/assistant/client";
+import { CATEGORIES_DEPENSE } from "@/lib/depenses/types";
 
 const BUCKET_JUSTIFICATIFS = "depenses-justificatifs";
+
+const MEDIA_TYPES_VISION: Record<string, "image/jpeg" | "image/png" | "image/webp"> = {
+  "image/jpeg": "image/jpeg",
+  "image/png": "image/png",
+  "image/webp": "image/webp",
+};
+
+type ResultatLecture =
+  | { ok: true; date: string | null; montant: number | null; categorie: string | null; description: string | null }
+  | { ok: false; erreur: string };
+
+/** Lit un ticket/une facture en photo via l'IA et propose un pré-remplissage (date, montant, catégorie, description) — jamais enregistré directement, toujours à valider par l'artisan avant de confirmer. */
+export async function lireJustificatifDepense(formData: FormData): Promise<ResultatLecture> {
+  await getEntrepriseContext();
+
+  try {
+    const fichier = formData.get("justificatif");
+    if (!(fichier instanceof File) || fichier.size === 0) {
+      throw new Error("Aucune photo à lire.");
+    }
+    if (fichier.size > 8 * 1024 * 1024) throw new Error("La photo est trop volumineuse (8 Mo maximum).");
+
+    const justificatif = fichierSur(fichier.name, TYPES_JUSTIFICATIF);
+    const mediaType = justificatif ? MEDIA_TYPES_VISION[justificatif.contentType] : undefined;
+    if (!mediaType) {
+      throw new Error("Lecture automatique disponible uniquement pour les photos (jpg, png, webp) — pas pour les PDF ni HEIC.");
+    }
+
+    const anthropic = getAnthropic();
+    if (!anthropic) throw new Error("La lecture automatique n'est pas configurée.");
+
+    const base64 = Buffer.from(await fichier.arrayBuffer()).toString("base64");
+
+    const reponse = await anthropic.messages.create({
+      model: MODELE_ASSISTANT,
+      max_tokens: 300,
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: mediaType, data: base64 } },
+            {
+              type: "text",
+              text:
+                "Lis ce ticket de caisse ou cette facture et renvoie UNIQUEMENT un objet JSON (sans texte autour, sans balises markdown), avec ces clés : " +
+                '"date" (format AAAA-MM-JJ, ou null si illisible), "montant" (nombre, le montant TTC total en euros, ou null), ' +
+                `"categorie" (une seule valeur EXACTEMENT parmi : ${CATEGORIES_DEPENSE.join(", ")} — choisis la plus probable, ou null si aucune ne convient), ` +
+                '"description" (nom du commerçant/fournisseur et objet de l\'achat en quelques mots, ou null). ' +
+                "Si le document n'est pas un ticket ou une facture lisible, renvoie toutes les valeurs à null.",
+            },
+          ],
+        },
+      ],
+    });
+
+    const bloc = reponse.content.find((b) => b.type === "text");
+    if (!bloc || bloc.type !== "text") throw new Error("Réponse inattendue de l'IA.");
+
+    let donnees: { date?: unknown; montant?: unknown; categorie?: unknown; description?: unknown };
+    try {
+      donnees = JSON.parse(bloc.text.trim());
+    } catch {
+      throw new Error("Impossible d'interpréter la réponse de l'IA.");
+    }
+
+    const categorie =
+      typeof donnees.categorie === "string" && (CATEGORIES_DEPENSE as readonly string[]).includes(donnees.categorie)
+        ? donnees.categorie
+        : null;
+
+    return {
+      ok: true,
+      date: typeof donnees.date === "string" && /^\d{4}-\d{2}-\d{2}$/.test(donnees.date) ? donnees.date : null,
+      montant: typeof donnees.montant === "number" && Number.isFinite(donnees.montant) ? donnees.montant : null,
+      categorie,
+      description: typeof donnees.description === "string" ? donnees.description.trim().slice(0, 200) || null : null,
+    };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
 
 function admin() {
   const client = createAdminClient();

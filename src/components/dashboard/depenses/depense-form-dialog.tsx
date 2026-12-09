@@ -2,7 +2,7 @@
 
 import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
-import { Camera, Loader2, Plus } from "lucide-react";
+import { Camera, Loader2, Plus, Sparkles } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -14,7 +14,7 @@ import {
   DialogFooter,
   DialogClose,
 } from "@/components/ui/dialog";
-import { creerDepense } from "@/app/dashboard/depenses/actions";
+import { creerDepense, lireJustificatifDepense } from "@/app/dashboard/depenses/actions";
 import { CATEGORIES_DEPENSE } from "@/lib/depenses/types";
 
 export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean }) {
@@ -22,7 +22,34 @@ export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean
   const [open, setOpen] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
   const [pending, startTransition] = useTransition();
+  const [lecture, startLecture] = useTransition();
+  const [preRempli, setPreRempli] = useState(false);
   const aujourdHui = new Date().toISOString().slice(0, 10);
+
+  const [date, setDate] = useState(aujourdHui);
+  const [montant, setMontant] = useState("");
+  const [categorie, setCategorie] = useState("");
+  const [description, setDescription] = useState("");
+
+  function onFichierChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const fichier = e.target.files?.[0];
+    if (!fichier || !fichier.type.startsWith("image/") || fichier.type === "image/heic") return;
+
+    const donnees = new FormData();
+    donnees.set("justificatif", fichier);
+    setErreur(null);
+    startLecture(async () => {
+      const resultat = await lireJustificatifDepense(donnees);
+      if (!resultat.ok) return; // lecture optionnelle : on laisse l'artisan remplir à la main sans bloquer
+      if (resultat.date) setDate(resultat.date);
+      if (resultat.montant !== null) setMontant(String(resultat.montant));
+      if (resultat.categorie) setCategorie(resultat.categorie);
+      if (resultat.description) setDescription(resultat.description);
+      if (resultat.date || resultat.montant !== null || resultat.categorie || resultat.description) {
+        setPreRempli(true);
+      }
+    });
+  }
 
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
@@ -38,8 +65,23 @@ export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean
     });
   }
 
+  function reinitialiser() {
+    setDate(aujourdHui);
+    setMontant("");
+    setCategorie("");
+    setDescription("");
+    setPreRempli(false);
+    setErreur(null);
+  }
+
   return (
-    <Dialog open={open} onOpenChange={setOpen}>
+    <Dialog
+      open={open}
+      onOpenChange={(v) => {
+        setOpen(v);
+        if (!v) reinitialiser();
+      }}
+    >
       <Button type="button" onClick={() => setOpen(true)}>
         <Plus className="size-4" /> Nouvelle dépense
       </Button>
@@ -48,19 +90,56 @@ export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean
           <DialogTitle>Nouvelle dépense</DialogTitle>
         </DialogHeader>
         <form onSubmit={onSubmit} className="space-y-4">
+          <div className="space-y-1.5">
+            <Label htmlFor="depense-justificatif">Photo du justificatif (ticket, facture...)</Label>
+            <Input
+              id="depense-justificatif"
+              name="justificatif"
+              type="file"
+              accept="image/*"
+              capture="environment"
+              onChange={onFichierChange}
+            />
+            {lecture && (
+              <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
+                <Loader2 className="size-3.5 animate-spin" /> Lecture du justificatif par l&apos;IA...
+              </p>
+            )}
+            {preRempli && !lecture && (
+              <p className="flex items-center gap-1.5 text-xs text-brand">
+                <Sparkles className="size-3.5" /> Champs pré-remplis par l&apos;IA — vérifiez avant d&apos;enregistrer.
+              </p>
+            )}
+          </div>
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-1.5">
               <Label htmlFor="depense-date">Date</Label>
-              <Input id="depense-date" name="date" type="date" defaultValue={aujourdHui} required />
+              <Input id="depense-date" name="date" type="date" value={date} onChange={(e) => setDate(e.target.value)} required />
             </div>
             <div className="space-y-1.5">
               <Label htmlFor="depense-montant">Montant TTC (€)</Label>
-              <Input id="depense-montant" name="montant" type="number" min="0" step="0.01" required />
+              <Input
+                id="depense-montant"
+                name="montant"
+                type="number"
+                min="0"
+                step="0.01"
+                value={montant}
+                onChange={(e) => setMontant(e.target.value)}
+                required
+              />
             </div>
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="depense-categorie">Catégorie</Label>
-            <Input id="depense-categorie" name="categorie" list="categories-depense" required />
+            <Input
+              id="depense-categorie"
+              name="categorie"
+              list="categories-depense"
+              value={categorie}
+              onChange={(e) => setCategorie(e.target.value)}
+              required
+            />
             <datalist id="categories-depense">
               {CATEGORIES_DEPENSE.map((c) => (
                 <option key={c} value={c} />
@@ -69,11 +148,13 @@ export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean
           </div>
           <div className="space-y-1.5">
             <Label htmlFor="depense-description">Description</Label>
-            <Input id="depense-description" name="description" placeholder="Ex. Achat de peinture chez..." />
-          </div>
-          <div className="space-y-1.5">
-            <Label htmlFor="depense-justificatif">Photo du justificatif (ticket, facture...)</Label>
-            <Input id="depense-justificatif" name="justificatif" type="file" accept="image/*" capture="environment" />
+            <Input
+              id="depense-description"
+              name="description"
+              placeholder="Ex. Achat de peinture chez..."
+              value={description}
+              onChange={(e) => setDescription(e.target.value)}
+            />
           </div>
           {estSalarie && (
             <p className="flex items-start gap-1.5 text-xs text-muted-foreground">
