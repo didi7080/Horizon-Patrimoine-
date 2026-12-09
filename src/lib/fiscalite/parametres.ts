@@ -1,7 +1,7 @@
 /**
  * Paramètres fiscaux et sociaux utilisés par les simulateurs publics
- * (src/app/simulateurs) et par défaut dans le simulateur de rentabilité
- * Premium. Ces chiffres changent chaque année (barème PLFSS, seuils de TVA,
+ * (src/app/simulateurs) et par défaut dans le simulateur de rentabilité des
+ * études & calculs. Ces chiffres changent chaque année (barème PLFSS, seuils de TVA,
  * plafonds micro-entreprise) : à vérifier et mettre à jour en janvier, ou
  * dès l'annonce d'une réforme.
  *

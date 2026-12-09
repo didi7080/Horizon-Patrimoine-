@@ -357,7 +357,7 @@ export const OUTILS_DEFINITIONS: Anthropic.Tool[] = [
   {
     name: "lister_modules_calcul",
     description:
-      "Liste les modèles de calcul personnalisés déjà créés par l'entreprise (études & calculs, Premium), avec leurs champs et formules. Utilise ceci avant calculer_etude si tu ne connais pas déjà les identifiants exacts des champs d'un modèle.",
+      "Liste les modèles de calcul personnalisés déjà créés par l'entreprise (études & calculs), avec leurs champs et formules. Utilise ceci avant calculer_etude si tu ne connais pas déjà les identifiants exacts des champs d'un modèle.",
     input_schema: { type: "object", properties: {} },
   },
   {

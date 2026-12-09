@@ -28,7 +28,7 @@ export async function inviterMembre(
   }
 
   const plan = await planActuelEntreprise(entreprise.id, entreprise.nb_salaries);
-  if (!accesInvitationMembres(plan, entreprise.nb_salaries)) {
+  if (!accesInvitationMembres(plan)) {
     return { error: "L'invitation de membres est réservée à la formule Équipe." };
   }
 

@@ -13,44 +13,33 @@ export function getStripe(): Stripe | null {
   return instance;
 }
 
-export type Plan = "solo" | "equipe" | "premium";
+export type Plan = "solo" | "equipe";
 
 /** À partir de ce nombre de salariés, l'entreprise bascule sur la formule Équipe. */
 export const SEUIL_SALARIES_EQUIPE = 2;
 
-const NOMS_PLAN: Record<Plan, string> = { solo: "Solo", equipe: "Équipe", premium: "Premium" };
+const NOMS_PLAN: Record<Plan, string> = { solo: "Solo", equipe: "Équipe" };
 
 export function nomPlan(plan: Plan): string {
   return NOMS_PLAN[plan];
 }
 
-/** Formule suggérée selon l'effectif (ne renvoie jamais "premium" : c'est toujours un choix explicite). */
-export function planPourEffectif(nbSalaries: number): "solo" | "equipe" {
+/** Formule suggérée selon l'effectif. */
+export function planPourEffectif(nbSalaries: number): Plan {
   return nbSalaries >= SEUIL_SALARIES_EQUIPE ? "equipe" : "solo";
 }
 
 /** Formule effective d'une entreprise : celle choisie explicitement (abonnement), sinon celle suggérée par l'effectif. */
 export function planEffectif(planAbonnement: string | null | undefined, nbSalaries: number): Plan {
-  if (planAbonnement === "solo" || planAbonnement === "equipe" || planAbonnement === "premium") {
+  if (planAbonnement === "solo" || planAbonnement === "equipe") {
     return planAbonnement;
   }
   return planPourEffectif(nbSalaries);
 }
 
-/** Seule la formule Premium donne accès aux outils de calcul. */
-export function accesOutilsCalcul(plan: Plan): boolean {
-  return plan === "premium";
-}
-
-/**
- * Inviter d'autres membres dans le tableau de bord est réservé à la formule
- * Équipe (seule ou avec Premium) : un compte Solo+Premium reste un compte à
- * 1 personne, Premium n'ajoutant que les outils de calcul et l'assistant IA.
- */
-export function accesInvitationMembres(plan: Plan, nbSalaries: number): boolean {
-  if (plan === "equipe") return true;
-  if (plan === "premium" && nbSalaries >= SEUIL_SALARIES_EQUIPE) return true;
-  return false;
+/** Inviter d'autres membres dans le tableau de bord est réservé à la formule Équipe. */
+export function accesInvitationMembres(plan: Plan): boolean {
+  return plan === "equipe";
 }
 
 export function facturationConfiguree(): boolean {
@@ -71,17 +60,10 @@ function idPrixEnv(nomBase: string, intervalle: Intervalle): string | undefined 
 
 /**
  * Renvoie l'ID de prix Stripe pour la formule et l'intervalle demandés (null si
- * non configuré). Premium est une option ajoutée à Solo ou Équipe : son prix
- * dépend donc aussi de l'effectif (STRIPE_PRICE_ID_PREMIUM_SOLO ou
- * STRIPE_PRICE_ID_PREMIUM selon le seuil), exactement comme Solo/Équipe. Pour
- * l'annuel, chaque variable a un équivalent suffixé _ANNUEL (ex.
- * STRIPE_PRICE_ID_EQUIPE_ANNUEL).
+ * non configuré). Pour l'annuel, chaque variable a un équivalent suffixé
+ * _ANNUEL (ex. STRIPE_PRICE_ID_EQUIPE_ANNUEL).
  */
-export function idPrixPour(plan: Plan, nbSalaries: number, intervalle: Intervalle = "mois"): string | null {
-  if (plan === "premium") {
-    const nomBase = nbSalaries >= SEUIL_SALARIES_EQUIPE ? "STRIPE_PRICE_ID_PREMIUM" : "STRIPE_PRICE_ID_PREMIUM_SOLO";
-    return idPrixEnv(nomBase, intervalle) ?? null;
-  }
+export function idPrixPour(plan: Plan, intervalle: Intervalle = "mois"): string | null {
   if (plan === "equipe") {
     const prixEquipe = idPrixEnv("STRIPE_PRICE_ID_EQUIPE", intervalle);
     if (prixEquipe) return prixEquipe;
@@ -90,21 +72,17 @@ export function idPrixPour(plan: Plan, nbSalaries: number, intervalle: Intervall
 }
 
 /** Récupère le prix (en centimes) de la formule et de l'intervalle demandés, ou null si non configuré/indisponible. */
-export async function getPrixAbonnementCents(
-  plan: Plan,
-  nbSalaries: number,
-  intervalle: Intervalle = "mois",
-): Promise<number | null> {
+export async function getPrixAbonnementCents(plan: Plan, intervalle: Intervalle = "mois"): Promise<number | null> {
   const stripe = getStripe();
-  const priceId = idPrixPour(plan, nbSalaries, intervalle);
+  const priceId = idPrixPour(plan, intervalle);
   if (!stripe || !priceId) return null;
   try {
     const prix = await stripe.prices.retrieve(priceId);
     return prix.unit_amount ?? null;
   } catch (err) {
     const message = err instanceof Error ? err.message : String(err);
-    console.error("getPrixAbonnementCents a échoué:", { plan, nbSalaries, intervalle, priceId, message });
-    Sentry.captureMessage("getPrixAbonnementCents a échoué", { extra: { plan, nbSalaries, intervalle, priceId, message } });
+    console.error("getPrixAbonnementCents a échoué:", { plan, intervalle, priceId, message });
+    Sentry.captureMessage("getPrixAbonnementCents a échoué", { extra: { plan, intervalle, priceId, message } });
     return null;
   }
 }

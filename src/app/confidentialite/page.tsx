@@ -33,9 +33,9 @@ export default function ConfidentialitePage() {
           adresse d’intervention du client final, saisis lors d’une réservation.
         </li>
         <li>
-          <strong>Assistant IA</strong> (formule Premium) : les questions posées et les documents
-          générés via l’assistant sont transmis à Anthropic, fournisseur du modèle d’intelligence
-          artificielle, pour produire la réponse.
+          <strong>Assistant IA</strong> : les questions posées et les documents générés via
+          l’assistant sont transmis à Anthropic, fournisseur du modèle d’intelligence artificielle,
+          pour produire la réponse.
         </li>
         <li>
           <strong>Facturation</strong> : les informations de paiement sont traitées directement
@@ -66,7 +66,7 @@ export default function ConfidentialitePage() {
         hébergées à Paris, France), Vercel (hébergement de l’application), Resend (envoi des
         e-mails transactionnels), Stripe (paiement et facturation), Cloudflare (protection
         anti-robot Turnstile), Google (synchronisation d’agenda, uniquement si l’artisan l’active),
-        et Anthropic (assistant IA, formule Premium uniquement).
+        et Anthropic (assistant IA).
       </p>
 
       <h2>Durée de conservation</h2>

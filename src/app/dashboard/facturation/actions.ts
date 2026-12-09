@@ -22,13 +22,9 @@ export async function demarrerAbonnement(planChoisi?: Plan, intervalle: Interval
     }
     const stripe = getStripe()!;
     const plan = planChoisi ?? planPourEffectif(entreprise.nb_salaries);
-    const priceId = idPrixPour(plan, entreprise.nb_salaries, intervalle);
+    const priceId = idPrixPour(plan, intervalle);
     if (!priceId) {
-      throw new Error(
-        plan === "premium"
-          ? "La formule Premium (études & calculs) n'est pas encore configurée par ArtisanRDV."
-          : "La facturation en ligne n'est pas encore configurée par ArtisanRDV.",
-      );
+      throw new Error("La facturation en ligne n'est pas encore configurée par ArtisanRDV.");
     }
     const supabase = await createClient();
     const {

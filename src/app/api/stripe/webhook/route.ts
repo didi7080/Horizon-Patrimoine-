@@ -42,7 +42,7 @@ async function synchroniser(
     Sentry.captureMessage("sync_abonnement a échoué", { extra: { entrepriseId, statut, erreur: error.message } });
   }
 
-  // La formule (solo/équipe/premium) n'est pas gérée par sync_abonnement :
+  // La formule (solo/équipe) n'est pas gérée par sync_abonnement :
   // on la met à jour séparément via le client service_role.
   if (plan) {
     const admin = createAdminClient();

@@ -12,7 +12,6 @@ type Formule = {
   description: string;
   prixMois: number;
   prixAn: number;
-  option?: boolean;
   misEnAvant: boolean;
   inclus: readonly string[];
 };
@@ -43,10 +42,9 @@ export function CartesFormules({ formules }: { formules: readonly Formule[] }) {
         </button>
       </div>
 
-      <div className="mx-auto mt-10 grid max-w-5xl gap-6 md:grid-cols-3">
+      <div className="mx-auto mt-10 grid max-w-3xl gap-6 md:grid-cols-2">
         {formules.map((formule) => {
           const prixAffiche = annuel ? formule.prixAn : formule.prixMois;
-          const prefixe = formule.option ? "+" : "";
           return (
             <Card
               key={formule.nom}
@@ -54,16 +52,12 @@ export function CartesFormules({ formules }: { formules: readonly Formule[] }) {
             >
               <p className="text-sm font-semibold uppercase tracking-wide text-brand">{formule.nom}</p>
               <p className="mt-3 flex items-end justify-center gap-1">
-                <span className="text-5xl font-semibold text-foreground">
-                  {prefixe}
-                  {prixAffiche}€
-                </span>
+                <span className="text-5xl font-semibold text-foreground">{prixAffiche}€</span>
                 <span className="pb-1.5 text-muted">{annuel ? "/ an HT" : "/ mois HT"}</span>
               </p>
               {annuel && (
                 <p className="mt-1 text-xs text-success">
-                  Soit {prefixe}
-                  {(formule.prixAn / 12).toFixed(2)}€/mois, -{REDUCTION_ANNUELLE_POURCENT}%
+                  Soit {(formule.prixAn / 12).toFixed(2)}€/mois, -{REDUCTION_ANNUELLE_POURCENT}%
                 </p>
               )}
               <p className="mt-1 text-sm text-muted-foreground">{formule.description}</p>

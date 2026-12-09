@@ -20,6 +20,7 @@ const FORMULES = [
     inclus: [
       "Réservation en ligne, agenda et rappels automatiques",
       "Widget intégrable, avis clients, devis & factures",
+      "Études & calculs personnalisés et assistant IA",
       "Jusqu'à 1 salarié sur votre agenda",
     ],
   },
@@ -35,22 +36,9 @@ const FORMULES = [
       "Invitez vos membres d'équipe avec leur propre accès",
     ],
   },
-  {
-    nom: "Premium",
-    description: "Option ajoutée à Solo (69€/mois ou 690€/an) ou Équipe (119€/mois ou 1 190€/an)",
-    prixMois: 30,
-    prixAn: 300,
-    option: true,
-    misEnAvant: false,
-    inclus: [
-      "Les études & calculs, en plus de votre formule Solo ou Équipe",
-      "Modèles de calcul personnalisables (vos propres formules)",
-      "Assistant IA pour vos devis et questions du quotidien",
-    ],
-  },
 ] as const;
 
-type Disponibilite = true | false | "premium";
+type Disponibilite = true | false;
 
 const COMPARATIF: { categorie: string; lignes: { label: string; solo: Disponibilite; equipe: Disponibilite }[] }[] = [
   {
@@ -72,25 +60,22 @@ const COMPARATIF: { categorie: string; lignes: { label: string; solo: Disponibil
     ],
   },
   {
+    categorie: "Études, calculs & assistant IA",
+    lignes: [
+      { label: "Études & calculs personnalisés par métier", solo: true, equipe: true },
+      { label: "Assistant IA (devis par message, questions admin/technique)", solo: true, equipe: true },
+    ],
+  },
+  {
     categorie: "Équipe",
     lignes: [
       { label: "Invitation de membres avec accès dédié au tableau de bord", solo: false, equipe: true },
     ],
   },
-  {
-    categorie: "Avec l'option Premium (+30€)",
-    lignes: [
-      { label: "Études & calculs personnalisés par métier", solo: "premium", equipe: "premium" },
-      { label: "Assistant IA (devis par message, questions admin/technique)", solo: "premium", equipe: "premium" },
-    ],
-  },
 ];
 
 function PuceDisponibilite({ valeur }: { valeur: Disponibilite }) {
-  if (valeur === true) return <Check className="mx-auto size-4 text-success" />;
-  if (valeur === "premium") {
-    return <span className="text-xs font-medium text-brand">+30€</span>;
-  }
+  if (valeur) return <Check className="mx-auto size-4 text-success" />;
   return <Minus className="mx-auto size-4 text-muted-foreground" />;
 }
 
@@ -108,8 +93,8 @@ const QUESTIONS = [
     r: "La formule s’ajuste selon le nombre de salariés : Solo jusqu’à 1, Équipe à partir de 2. Le nombre de rendez-vous n’est jamais plafonné. La différence concrète : seule la formule Équipe permet d’inviter des membres avec leur propre accès au tableau de bord.",
   },
   {
-    q: "Qu’est-ce que la formule Premium apporte en plus ?",
-    r: "Premium ajoute les Études & calculs à votre formule Solo ou Équipe pour 30€/mois de plus : vous créez vos propres modèles de calcul adaptés à votre métier (vos champs, vos formules), les utilisez pour des études chantier chiffrées avec votre catalogue matériel, puis générez une présentation client imprimable.",
+    q: "Qu’est-ce que les Études & calculs apportent ?",
+    r: "Vous créez vos propres modèles de calcul adaptés à votre métier (vos champs, vos formules), les utilisez pour des études chantier chiffrées avec votre catalogue matériel, puis générez une présentation client imprimable. Inclus dans toutes les formules.",
   },
   {
     q: "Quelle est la différence entre mensuel et annuel ?",
@@ -132,7 +117,7 @@ export default function TarifsPage() {
           </h1>
           <p className="mt-3 text-muted">
             Sans surprise, sans engagement. Solo et Équipe s’adaptent automatiquement à votre
-            effectif ; Premium ajoute les études & calculs pour tous. 14 jours d’essai offerts.
+            effectif, études & calculs et assistant IA inclus. 14 jours d’essai offerts.
           </p>
         </section>
 

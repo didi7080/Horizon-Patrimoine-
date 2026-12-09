@@ -2,7 +2,6 @@ import { NextResponse } from "next/server";
 import type Anthropic from "@anthropic-ai/sdk";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { planEffectif, accesOutilsCalcul } from "@/lib/stripe";
 import { getAnthropic, assistantConfigure, MODELE_ASSISTANT } from "@/lib/assistant/client";
 import { OUTILS_DEFINITIONS, executerOutil } from "@/lib/assistant/outils";
 
@@ -111,17 +110,10 @@ async function contexteRequete() {
     .maybeSingle();
   if (!membership || !membership.entreprise) return null;
 
-  const { data: abonnement } = await supabase
-    .from("abonnements")
-    .select("plan")
-    .eq("entreprise_id", membership.entreprise.id)
-    .maybeSingle();
-
   return {
     userId: user.id,
     role: membership.role,
     entreprise: membership.entreprise,
-    plan: planEffectif(abonnement?.plan, membership.entreprise.nb_salaries),
   };
 }
 
@@ -150,7 +142,7 @@ Tu aides un artisan indépendant ou une petite entreprise du bâtiment/services 
   - Facturation : bilan_mensuel (CA, encaissé, charges, résultat net), lister_clients, rechercher_client (coordonnées + historique d'un client précis), lister_documents_recents, creer_devis, creer_facture (facture directe, sans devis), convertir_devis_en_facture (transforme un devis accepté en facture avec les mêmes lignes), changer_statut_document (marquer payée, accepté, refusé...), lister_documents_impayes (factures en retard de paiement), relancer_document (relance un devis sans réponse ou une facture impayée, par e-mail automatique si configuré), envoyer_email_client (envoie un e-mail libre à un client déjà enregistré, pour toute autre demande — ex. informer d'un retard, confirmer un rendez-vous, répondre à une question), programmer_rappel (programme un rappel par e-mail à une date future précise, pour un suivi nécessitant plusieurs passages — ex. entretien annuel), enregistrer_depense, lister_depenses (résumé des charges par catégorie, détail, et notes de frais de salariés en attente de validation), lister_bibliotheque, ajouter_lignes_bibliotheque (aide l'artisan à remplir sa bibliothèque de prix réutilisables — ex. s'il demande de l'aide pour démarrer, propose-lui une liste de prestations courantes et de prix habituels pour son métier avant de les ajouter).
   - Planning : lister_rendez_vous, bloquer_creneau (créer un rendez-vous confirmé), modifier_statut_rendez_vous (annuler, marquer honoré/absent), ajouter_participant_rdv/retirer_participant_rdv (ajouter ou retirer un collègue en renfort sur un rendez-vous, en plus du salarié déjà assigné).
   - Équipe : lister_salaries, ajouter_absence (congé/indisponibilité), lister_prestations.
-  - Études & calculs (Premium) : lister_modules_calcul, creer_module_calcul (crée un modèle de calcul sur mesure — champs + formule — à partir d'une description libre de l'artisan), calculer_etude (calcule immédiatement avec un modèle existant, et enregistre le résultat comme étude si un client est précisé).
+  - Études & calculs : lister_modules_calcul, creer_module_calcul (crée un modèle de calcul sur mesure — champs + formule — à partir d'une description libre de l'artisan), calculer_etude (calcule immédiatement avec un modèle existant, et enregistre le résultat comme étude si un client est précisé).
 
 Règles générales :
 - Réponds en français, de façon directe et concise (c'est un chat, pas un rapport). Pas de blabla avant d'agir : si une demande est claire et complète, exécute l'action directement puis confirme ce qui a été fait.
@@ -179,9 +171,6 @@ export async function POST(request: Request) {
   const contexte = await contexteRequete();
   if (!contexte) {
     return NextResponse.json({ error: "Non authentifié." }, { status: 401 });
-  }
-  if (!accesOutilsCalcul(contexte.plan)) {
-    return NextResponse.json({ error: "L'assistant IA nécessite la formule Premium." }, { status: 403 });
   }
   if (!assistantConfigure()) {
     return NextResponse.json({ error: "L'assistant IA n'est pas encore configuré sur cette instance ArtisanRDV." }, { status: 501 });

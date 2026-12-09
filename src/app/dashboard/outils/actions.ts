@@ -1,9 +1,8 @@
 "use server";
 
 import { revalidatePath } from "next/cache";
-import { getEntrepriseContext, planActuelEntreprise, type EntrepriseContext } from "@/lib/dashboard/context";
+import { getEntrepriseContext, type EntrepriseContext } from "@/lib/dashboard/context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { accesOutilsCalcul } from "@/lib/stripe";
 import { modelesPourMetier } from "@/lib/calculs/modeles";
 import { formuleValide } from "@/lib/calculs/evaluateur";
 import type { Champ, DonneesEtude, Formule } from "@/lib/calculs/types";
@@ -18,18 +17,13 @@ function admin() {
 }
 
 /**
- * Comme getEntrepriseContext(), mais vérifie en plus l'accès à la formule Premium
- * (les pages sont déjà protégées par le layout, ceci couvre un appel direct de l'action).
+ * Alias de getEntrepriseContext() pour les actions des études & calculs.
  * getEntrepriseContext() peut rediriger (redirect()) : cet appel reste donc hors de tout
  * try/catch, ici et chez chaque appelant — un redirect() intercepté par un catch ne
  * redirige plus.
  */
 export async function getEntrepriseAvecOutils(): Promise<ContexteOutils> {
   const contexte = await getEntrepriseContext();
-  const plan = await planActuelEntreprise(contexte.entreprise.id, contexte.entreprise.nb_salaries);
-  if (!accesOutilsCalcul(plan)) {
-    return { ok: false, erreur: "Les études & calculs nécessitent la formule Premium." };
-  }
   return { ok: true, ...contexte };
 }
 

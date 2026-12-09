@@ -5,12 +5,10 @@ import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { EnregistrerServiceWorker } from "@/components/dashboard/enregistrer-service-worker";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
-import { getEntrepriseContext, planActuelEntreprise } from "@/lib/dashboard/context";
-import { accesOutilsCalcul } from "@/lib/stripe";
+import { getEntrepriseContext } from "@/lib/dashboard/context";
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   const { entreprise, role } = await getEntrepriseContext();
-  const plan = await planActuelEntreprise(entreprise.id, entreprise.nb_salaries);
 
   return (
     <div className="min-h-screen bg-surface lg:flex">
@@ -33,7 +31,7 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
             {role === "owner" ? "Propriétaire" : role === "admin" ? "Administrateur" : "Salarié"}
           </Badge>
         </div>
-        <DashboardNav afficherBadgePremium={!accesOutilsCalcul(plan)} />
+        <DashboardNav />
       </aside>
 
       <div className="flex-1">

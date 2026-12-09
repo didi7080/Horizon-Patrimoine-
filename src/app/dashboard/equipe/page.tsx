@@ -45,7 +45,7 @@ export default async function EquipePage() {
   const { entreprise, userId } = await getEntrepriseContext();
   const supabase = await createClient();
   const plan = await planActuelEntreprise(entreprise.id, entreprise.nb_salaries);
-  const peutInviter = accesInvitationMembres(plan, entreprise.nb_salaries);
+  const peutInviter = accesInvitationMembres(plan);
 
   const [{ data: salaries }, { data: memberships }] = await Promise.all([
     supabase.from("salaries").select("*, horaires(*)").eq("entreprise_id", entreprise.id).order("created_at"),

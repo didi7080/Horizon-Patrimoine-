@@ -23,10 +23,9 @@ import {
   Wrench,
   type LucideIcon,
 } from "lucide-react";
-import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 
-type Lien = { href: string; label: string; icon: LucideIcon; exact?: boolean; premium?: boolean; aussi?: string };
+type Lien = { href: string; label: string; icon: LucideIcon; exact?: boolean; aussi?: string };
 
 /** Regroupement purement visuel (sidebar desktop) : ne change ni les routes ni la logique de surlignage ci-dessous. */
 const GROUPES: { titre: string | null; liens: Lien[] }[] = [
@@ -57,11 +56,11 @@ const GROUPES: { titre: string | null; liens: Lien[] }[] = [
     ],
   },
   {
-    titre: "Outils Premium",
+    titre: "Outils",
     liens: [
-      { href: "/dashboard/outils/materiel", label: "Matériel & stock", icon: Package, premium: true, aussi: "/dashboard/outils/mon-camion" },
-      { href: "/dashboard/outils", label: "Études & calculs", icon: Calculator, premium: true },
-      { href: "/dashboard/assistant", label: "Assistant IA", icon: Sparkles, premium: true },
+      { href: "/dashboard/outils/materiel", label: "Matériel & stock", icon: Package, aussi: "/dashboard/outils/mon-camion" },
+      { href: "/dashboard/outils", label: "Études & calculs", icon: Calculator },
+      { href: "/dashboard/assistant", label: "Assistant IA", icon: Sparkles },
     ],
   },
   {
@@ -77,7 +76,7 @@ const GROUPES: { titre: string | null; liens: Lien[] }[] = [
 
 const LIENS = GROUPES.flatMap((g) => g.liens);
 
-/** Vrai si `pathname` est `href` ou une sous-page de `href` (pas juste un préfixe de texte : /dashboard/outils ne doit pas correspondre à /dashboard/outils-premium). */
+/** Vrai si `pathname` est `href` ou une sous-page de `href` (pas juste un préfixe de texte : /dashboard/outils ne doit pas correspondre à /dashboard/outils-autre-chose). */
 function correspondAuChemin(pathname: string, href: string): boolean {
   return pathname === href || pathname.startsWith(`${href}/`);
 }
@@ -90,7 +89,7 @@ function longueurCorrespondance(pathname: string, lien: (typeof LIENS)[number]):
   return longueurs.length > 0 ? Math.max(...longueurs) : null;
 }
 
-export function DashboardNav({ afficherBadgePremium = false }: { afficherBadgePremium?: boolean }) {
+export function DashboardNav() {
   const pathname = usePathname();
 
   // Plusieurs liens peuvent correspondre au même chemin (ex. /dashboard/outils et
@@ -123,11 +122,6 @@ export function DashboardNav({ afficherBadgePremium = false }: { afficherBadgePr
               >
                 <lien.icon className="size-4" />
                 {lien.label}
-                {lien.premium && afficherBadgePremium && (
-                  <Badge variant="info" className="ml-auto">
-                    Premium
-                  </Badge>
-                )}
               </Link>
             );
           })}

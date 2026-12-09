@@ -65,7 +65,7 @@ export async function appliquerRecompenseParrainage(entrepriseId: string, montan
 
     if (abonnementParrain?.stripe_customer_id) {
       const plan = planEffectif(abonnementParrain.plan, parrain.nb_salaries);
-      const prixCents = await getPrixAbonnementCents(plan, parrain.nb_salaries);
+      const prixCents = await getPrixAbonnementCents(plan);
       if (prixCents) {
         await crediterCompteStripe(stripe, abonnementParrain.stripe_customer_id, prixCents, "Mois offert — vous avez parrainé un artisan");
       }

@@ -1,8 +1,6 @@
-import { Calculator, CreditCard } from "lucide-react";
-import Link from "next/link";
+import { CreditCard } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
-import { Button } from "@/components/ui/button";
 import { ReglagesForm } from "@/components/dashboard/reglages-form";
 import { ChangerMotDePasseForm } from "@/components/dashboard/changer-mot-de-passe-form";
 import { NotificationsPush } from "@/components/dashboard/notifications-push";
@@ -12,14 +10,7 @@ import { CarteParrainage } from "@/components/dashboard/carte-parrainage";
 import { formatDateCourte } from "@/lib/utils";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { createClient } from "@/lib/supabase/server";
-import {
-  facturationConfiguree,
-  planPourEffectif,
-  planEffectif,
-  nomPlan,
-  accesOutilsCalcul,
-  getPrixAbonnementCents,
-} from "@/lib/stripe";
+import { facturationConfiguree, planPourEffectif, planEffectif, nomPlan, getPrixAbonnementCents } from "@/lib/stripe";
 export const revalidate = 0;
 
 const LABEL_ABONNEMENT: Record<string, { label: string; variant: "success" | "warning" | "danger" | "neutral" }> = {
@@ -44,10 +35,7 @@ export default async function ReglagesPage() {
   const planActuel = planEffectif(abonnement?.plan, entreprise.nb_salaries);
   const peutDemarrerAbonnement = Boolean(abonnement) && facturationPrete && !(abonnement!.statut === "actif" || abonnement!.statut === "impaye");
   const [prixMensuelCents, prixAnnuelCents] = peutDemarrerAbonnement
-    ? await Promise.all([
-        getPrixAbonnementCents(planSuggere, entreprise.nb_salaries, "mois"),
-        getPrixAbonnementCents(planSuggere, entreprise.nb_salaries, "annee"),
-      ])
+    ? await Promise.all([getPrixAbonnementCents(planSuggere, "mois"), getPrixAbonnementCents(planSuggere, "annee")])
     : [null, null];
 
   return (
@@ -91,13 +79,6 @@ export default async function ReglagesPage() {
                   prixMensuelCents={prixMensuelCents}
                   prixAnnuelCents={prixAnnuelCents}
                 />
-              )}
-              {!accesOutilsCalcul(planActuel) && (
-                <Button asChild size="sm" variant="outline">
-                  <Link href="/dashboard/outils-premium">
-                    <Calculator className="size-3.5" /> Passer à Premium (études & calculs)
-                  </Link>
-                </Button>
               )}
             </div>
           ) : (
