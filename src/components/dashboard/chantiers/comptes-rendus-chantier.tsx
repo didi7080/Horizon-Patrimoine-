@@ -136,6 +136,7 @@ export function ComptesRendusChantier({
                   type="button"
                   onClick={() => inputPhotoRef.current?.click()}
                   disabled={enCours}
+                  aria-label="Ajouter une photo"
                   className="flex size-14 items-center justify-center rounded-md border border-dashed border-border-strong text-muted-foreground hover:text-foreground disabled:opacity-50"
                 >
                   <Camera className="size-5" />
