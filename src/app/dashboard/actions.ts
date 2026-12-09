@@ -417,7 +417,22 @@ export async function toggleSalarieActif(id: string, actif: boolean): Promise<Re
 
 export async function ajouterHoraire(salarieId: string, jour: number, debut: string, fin: string): Promise<Resultat> {
   try {
+    if (debut >= fin) {
+      return { ok: false, erreur: "L'heure de fin doit être après l'heure de début." };
+    }
+
     const supabase = await createClient();
+    const { data: existants, error: erreurLecture } = await supabase
+      .from("horaires")
+      .select("debut, fin")
+      .eq("salarie_id", salarieId)
+      .eq("jour", jour);
+    if (erreurLecture) throw new Error(erreurLecture.message);
+    const chevauche = (existants ?? []).some((h) => debut < h.fin && h.debut < fin);
+    if (chevauche) {
+      return { ok: false, erreur: "Ce créneau chevauche un horaire déjà enregistré pour ce jour." };
+    }
+
     const { error } = await supabase.from("horaires").insert({ salarie_id: salarieId, jour, debut, fin });
     if (error) throw new Error(error.message);
     revalidatePath("/dashboard/equipe");
