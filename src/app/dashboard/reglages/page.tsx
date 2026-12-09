@@ -34,9 +34,14 @@ export default async function ReglagesPage() {
   const planSuggere = planPourEffectif(entreprise.nb_salaries);
   const planActuel = planEffectif(abonnement?.plan, entreprise.nb_salaries);
   const peutDemarrerAbonnement = Boolean(abonnement) && facturationPrete && !(abonnement!.statut === "actif" || abonnement!.statut === "impaye");
-  const [prixMensuelCents, prixAnnuelCents] = peutDemarrerAbonnement
-    ? await Promise.all([getPrixAbonnementCents(planSuggere, "mois"), getPrixAbonnementCents(planSuggere, "annee")])
-    : [null, null];
+  const [prixSoloMensuelCents, prixSoloAnnuelCents, prixEquipeMensuelCents, prixEquipeAnnuelCents] = peutDemarrerAbonnement
+    ? await Promise.all([
+        getPrixAbonnementCents("solo", "mois"),
+        getPrixAbonnementCents("solo", "annee"),
+        getPrixAbonnementCents("equipe", "mois"),
+        getPrixAbonnementCents("equipe", "annee"),
+      ])
+    : [null, null, null, null];
 
   return (
     <div className="max-w-3xl space-y-6">
@@ -74,10 +79,11 @@ export default async function ReglagesPage() {
                 </AbonnementBouton>
               ) : (
                 <ChoixAbonnement
-                  plan={planSuggere}
-                  nomPlanAffiche={nomPlan(planSuggere)}
-                  prixMensuelCents={prixMensuelCents}
-                  prixAnnuelCents={prixAnnuelCents}
+                  planSuggere={planSuggere}
+                  prixSoloMensuelCents={prixSoloMensuelCents}
+                  prixSoloAnnuelCents={prixSoloAnnuelCents}
+                  prixEquipeMensuelCents={prixEquipeMensuelCents}
+                  prixEquipeAnnuelCents={prixEquipeAnnuelCents}
                 />
               )}
             </div>
