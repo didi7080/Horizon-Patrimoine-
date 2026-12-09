@@ -88,6 +88,23 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
       ])
     : [{ data: null }, { data: null }, { data: null }];
 
+  // Photos des comptes-rendus : bucket privé, toujours via le client admin (signed URL).
+  const photosParCompteRendu = new Map<string, string[]>();
+  if (admin && (comptesRendus ?? []).length > 0) {
+    const { data: photos } = await admin
+      .from("photos_compte_rendu")
+      .select("compte_rendu_id, chemin_stockage")
+      .in("compte_rendu_id", (comptesRendus ?? []).map((c) => c.id));
+    for (const photo of photos ?? []) {
+      const { data } = await admin.storage.from("photos-comptes-rendus").createSignedUrl(photo.chemin_stockage, 300);
+      if (data?.signedUrl) {
+        const liste = photosParCompteRendu.get(photo.compte_rendu_id) ?? [];
+        liste.push(data.signedUrl);
+        photosParCompteRendu.set(photo.compte_rendu_id, liste);
+      }
+    }
+  }
+
   return (
     <div className="max-w-3xl space-y-6">
       <Link href="/dashboard/chantiers" className="inline-flex items-center gap-1.5 text-sm text-muted hover:text-foreground">
@@ -135,7 +152,10 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
       </Card>
 
       <Card className="p-5">
-        <ComptesRendusChantier chantierId={chantier.id} comptesRendus={comptesRendus ?? []} />
+        <ComptesRendusChantier
+          chantierId={chantier.id}
+          comptesRendus={(comptesRendus ?? []).map((c) => ({ ...c, photos: photosParCompteRendu.get(c.id) ?? [] }))}
+        />
       </Card>
 
       <Card className="space-y-3 p-5">

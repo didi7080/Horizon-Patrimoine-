@@ -1183,6 +1183,49 @@ export type Database = {
           },
         ]
       }
+      photos_compte_rendu: {
+        Row: {
+          chemin_stockage: string
+          compte_rendu_id: string
+          created_at: string
+          created_by: string | null
+          entreprise_id: string
+          id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chemin_stockage: string
+          compte_rendu_id: string
+          created_at?: string
+          created_by?: string | null
+          entreprise_id: string
+          id?: string
+        }
+        Update: {
+          chemin_stockage?: string
+          compte_rendu_id?: string
+          created_at?: string
+          created_by?: string | null
+          entreprise_id?: string
+          id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photos_compte_rendu_compte_rendu_id_fkey"
+            columns: ["compte_rendu_id"]
+            isOneToOne: false
+            referencedRelation: "comptes_rendus_chantier"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_compte_rendu_entreprise_id_fkey"
+            columns: ["entreprise_id"]
+            isOneToOne: false
+            referencedRelation: "entreprises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       photos_intervention: {
         Row: {
           chemin_stockage: string

@@ -5,10 +5,36 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { getAnthropic, MODELE_ASSISTANT } from "@/lib/assistant/client";
+import { fichierSur, TYPES_IMAGE } from "@/lib/upload-securise";
+import type Anthropic from "@anthropic-ai/sdk";
 
 type Resultat = { ok: true } | { ok: false; erreur: string };
 type ResultatId = { ok: true; id: string } | { ok: false; erreur: string };
 type ResultatTexte = { ok: true; texte: string } | { ok: false; erreur: string };
+
+const BUCKET_PHOTOS_CR = "photos-comptes-rendus";
+
+const MEDIA_TYPES_VISION: Record<string, "image/jpeg" | "image/png" | "image/webp"> = {
+  "image/jpeg": "image/jpeg",
+  "image/png": "image/png",
+  "image/webp": "image/webp",
+};
+
+const MAX_PHOTOS_COMPTE_RENDU = 5;
+
+/** Convertit les photos d'un FormData en blocs image Claude, en ignorant silencieusement les formats non pris en charge (HEIC, PDF...). */
+async function blocsImageDepuisFormData(formData: FormData): Promise<Anthropic.ImageBlockParam[]> {
+  const fichiers = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0).slice(0, MAX_PHOTOS_COMPTE_RENDU);
+  const blocs: Anthropic.ImageBlockParam[] = [];
+  for (const fichier of fichiers) {
+    const info = fichierSur(fichier.name, TYPES_IMAGE);
+    const mediaType = info ? MEDIA_TYPES_VISION[info.contentType] : undefined;
+    if (!mediaType) continue;
+    const base64 = Buffer.from(await fichier.arrayBuffer()).toString("base64");
+    blocs.push({ type: "image", source: { type: "base64", media_type: mediaType, data: base64 } });
+  }
+  return blocs;
+}
 
 export async function creerChantier(formData: FormData): Promise<ResultatId> {
   const { entreprise, userId } = await getEntrepriseContext();
@@ -165,31 +191,36 @@ export async function supprimerEtape(etapeId: string, chantierId: string): Promi
 }
 
 /** Structure un texte dicté (à la voix via le clavier du téléphone, ou tapé) en compte-rendu de chantier clair — ne l'enregistre pas, l'artisan relit et valide avant. */
-export async function structurerCompteRendu(texteBrut: string): Promise<ResultatTexte> {
-  const texte = texteBrut.trim();
-  if (!texte) return { ok: false, erreur: "Rien à structurer : dictez ou tapez d'abord quelques mots." };
+/** `formData` : "texte" (notes dictées/tapées, peut être vide si des photos sont jointes) + "photos" (0 à 5 fichiers image). */
+export async function structurerCompteRendu(formData: FormData): Promise<ResultatTexte> {
+  const texte = String(formData.get("texte") ?? "").trim();
+  const blocsImage = await blocsImageDepuisFormData(formData);
+  if (!texte && blocsImage.length === 0) {
+    return { ok: false, erreur: "Rien à structurer : dictez quelques mots ou joignez une photo." };
+  }
 
   try {
     const anthropic = getAnthropic();
     if (!anthropic) throw new Error("La structuration par l'IA n'est pas configurée.");
 
+    const consigne =
+      "Voici des notes de chantier dictées ou tapées à la hâte par un artisan, probablement décousues ou mal ponctuées" +
+      (blocsImage.length > 0 ? ", accompagnées de photos prises sur le chantier" : "") +
+      ". Réécris le tout en compte-rendu de chantier clair et bien formé, en français, à la troisième personne ou neutre, " +
+      "organisé si pertinent en sections courtes parmi : Travaux réalisés, Matériel utilisé ou manquant, Points de vigilance, Prochaines étapes " +
+      "(n'inclus que les sections pour lesquelles les notes ou les photos donnent effectivement de quoi écrire). " +
+      (blocsImage.length > 0
+        ? "Décris ce que montrent les photos (état des travaux, finitions, éventuels défauts visibles) et intègre ça naturellement dans les sections concernées. "
+        : "") +
+      "N'invente aucune information absente des notes et des photos. " +
+      "Texte brut uniquement : pas de markdown (pas d'astérisques, pas de dièses, pas de tirets de puce) — les titres de section sur leur propre ligne suivis de deux-points, les phrases en dessous sur des lignes normales. " +
+      "Réponds uniquement avec le compte-rendu, sans préambule ni commentaire." +
+      (texte ? `\n\nNotes : """${texte}"""` : "\n\nAucune note écrite : base-toi uniquement sur les photos.");
+
     const reponse = await anthropic.messages.create({
       model: MODELE_ASSISTANT,
       max_tokens: 600,
-      messages: [
-        {
-          role: "user",
-          content:
-            "Voici des notes dictées ou tapées à la hâte par un artisan sur un chantier, probablement décousues ou mal ponctuées. " +
-            "Réécris-les en compte-rendu de chantier clair et bien formé, en français, à la troisième personne ou neutre, " +
-            "organisé si pertinent en sections courtes parmi : Travaux réalisés, Matériel utilisé ou manquant, Points de vigilance, Prochaines étapes " +
-            "(n'inclus que les sections pour lesquelles les notes donnent effectivement de quoi écrire). " +
-            "N'invente aucune information absente des notes. " +
-            "Texte brut uniquement : pas de markdown (pas d'astérisques, pas de dièses, pas de tirets de puce) — les titres de section sur leur propre ligne suivis de deux-points, les phrases en dessous sur des lignes normales. " +
-            "Réponds uniquement avec le compte-rendu, sans préambule ni commentaire.\n\n" +
-            `Notes : """${texte}"""`,
-        },
-      ],
+      messages: [{ role: "user", content: [...blocsImage, { type: "text", text: consigne }] }],
     });
 
     const bloc = reponse.content.find((b) => b.type === "text");
@@ -201,18 +232,40 @@ export async function structurerCompteRendu(texteBrut: string): Promise<Resultat
   }
 }
 
-export async function ajouterCompteRendu(chantierId: string, texte: string): Promise<Resultat> {
+/** `formData` : "texte" (compte-rendu final) + "photos" (0 à 5 fichiers image, conservées avec le compte-rendu). */
+export async function ajouterCompteRendu(chantierId: string, formData: FormData): Promise<Resultat> {
+  const { entreprise, userId } = await getEntrepriseContext();
   try {
-    if (!texte.trim()) throw new Error("Le compte-rendu est vide.");
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
+    const texte = String(formData.get("texte") ?? "").trim();
+    if (!texte) throw new Error("Le compte-rendu est vide.");
 
-    const { error } = await supabase
+    const supabase = await createClient();
+    const { data: compteRendu, error } = await supabase
       .from("comptes_rendus_chantier")
-      .insert({ chantier_id: chantierId, texte: texte.trim(), created_by: user?.id ?? null });
+      .insert({ chantier_id: chantierId, texte, created_by: userId })
+      .select("id")
+      .single();
     if (error) throw new Error(error.message);
+
+    const fichiers = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
+    if (fichiers.length > 0) {
+      const admin = createAdminClient();
+      if (admin) {
+        for (const fichier of fichiers.slice(0, MAX_PHOTOS_COMPTE_RENDU)) {
+          if (fichier.size > 8 * 1024 * 1024) continue;
+          const info = fichierSur(fichier.name, TYPES_IMAGE);
+          if (!info) continue;
+          const chemin = `${entreprise.id}/${compteRendu.id}/${crypto.randomUUID()}.${info.extension}`;
+          const { error: erreurUpload } = await admin.storage
+            .from(BUCKET_PHOTOS_CR)
+            .upload(chemin, fichier, { contentType: info.contentType });
+          if (erreurUpload) continue;
+          await admin
+            .from("photos_compte_rendu")
+            .insert({ entreprise_id: entreprise.id, compte_rendu_id: compteRendu.id, chemin_stockage: chemin, created_by: userId });
+        }
+      }
+    }
 
     revalidatePath(`/dashboard/chantiers/${chantierId}`);
     return { ok: true };
@@ -224,8 +277,15 @@ export async function ajouterCompteRendu(chantierId: string, texte: string): Pro
 export async function supprimerCompteRendu(id: string, chantierId: string): Promise<Resultat> {
   try {
     const supabase = await createClient();
+    const { data: photos } = await supabase.from("photos_compte_rendu").select("chemin_stockage").eq("compte_rendu_id", id);
+
     const { error } = await supabase.from("comptes_rendus_chantier").delete().eq("id", id);
     if (error) throw new Error(error.message);
+
+    if (photos && photos.length > 0) {
+      const admin = createAdminClient();
+      if (admin) await admin.storage.from(BUCKET_PHOTOS_CR).remove(photos.map((p) => p.chemin_stockage));
+    }
 
     revalidatePath(`/dashboard/chantiers/${chantierId}`);
     return { ok: true };
