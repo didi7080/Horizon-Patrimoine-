@@ -25,6 +25,7 @@ export type Database = {
           stripe_subscription_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           entreprise_id: string
           essai_fin?: string
@@ -63,6 +64,7 @@ export type Database = {
           motif: string | null
           salarie_id: string
         }
+        ComputedFields: never
         Insert: {
           debut: string
           fin: string
@@ -96,6 +98,7 @@ export type Database = {
           notifie_le: string | null
           ville: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           email: string
@@ -120,6 +123,7 @@ export type Database = {
           entreprise_id: string
           fenetre_debut: string
         }
+        ComputedFields: never
         Insert: {
           compteur?: number
           entreprise_id: string
@@ -154,6 +158,7 @@ export type Database = {
           reponse_le: string | null
           salarie_id: string | null
         }
+        ComputedFields: never
         Insert: {
           auteur_nom?: string | null
           commentaire?: string | null
@@ -218,6 +223,7 @@ export type Database = {
           statut: Database["public"]["Enums"]["statut_chantier"]
           titre: string
         }
+        ComputedFields: never
         Insert: {
           adresse?: string | null
           client_id: string
@@ -275,6 +281,7 @@ export type Database = {
           telephone: string | null
           token: string
         }
+        ComputedFields: never
         Insert: {
           adresse?: string | null
           created_at?: string
@@ -318,6 +325,39 @@ export type Database = {
           },
         ]
       }
+      comptes_rendus_chantier: {
+        Row: {
+          chantier_id: string
+          created_at: string
+          created_by: string | null
+          id: string
+          texte: string
+        }
+        ComputedFields: never
+        Insert: {
+          chantier_id: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          texte: string
+        }
+        Update: {
+          chantier_id?: string
+          created_at?: string
+          created_by?: string | null
+          id?: string
+          texte?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "comptes_rendus_chantier_chantier_id_fkey"
+            columns: ["chantier_id"]
+            isOneToOne: false
+            referencedRelation: "chantiers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       compteurs_documents: {
         Row: {
           annee: number
@@ -325,6 +365,7 @@ export type Database = {
           entreprise_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           annee: number
           dernier_numero?: number
@@ -360,6 +401,7 @@ export type Database = {
           montant_cents: number
           statut: Database["public"]["Enums"]["statut_depense"]
         }
+        ComputedFields: never
         Insert: {
           categorie: string
           created_at?: string
@@ -411,7 +453,7 @@ export type Database = {
           devis_origine_id: string | null
           entreprise_id: string
           id: string
-          lignes: Json
+          lignes: NonNullable<Json>
           notes: string | null
           numero: string
           relance_envoyee: boolean
@@ -420,6 +462,7 @@ export type Database = {
           type: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           chantier_id?: string | null
           client_adresse?: string | null
@@ -436,7 +479,7 @@ export type Database = {
           devis_origine_id?: string | null
           entreprise_id: string
           id?: string
-          lignes?: Json
+          lignes?: NonNullable<Json>
           notes?: string | null
           numero: string
           relance_envoyee?: boolean
@@ -461,7 +504,7 @@ export type Database = {
           devis_origine_id?: string | null
           entreprise_id?: string
           id?: string
-          lignes?: Json
+          lignes?: NonNullable<Json>
           notes?: string | null
           numero?: string
           relance_envoyee?: boolean
@@ -545,6 +588,7 @@ export type Database = {
           ville: string | null
           zone_codes: string[]
         }
+        ComputedFields: never
         Insert: {
           adresse?: string | null
           assujetti_tva?: boolean
@@ -652,6 +696,7 @@ export type Database = {
           ordre: number
           titre: string
         }
+        ComputedFields: never
         Insert: {
           chantier_id: string
           created_at?: string
@@ -691,7 +736,7 @@ export type Database = {
           client_telephone: string | null
           created_at: string
           created_by: string | null
-          donnees: Json
+          donnees: NonNullable<Json>
           entreprise_id: string
           id: string
           metier: string
@@ -700,6 +745,7 @@ export type Database = {
           titre: string
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           client_adresse?: string | null
           client_email?: string | null
@@ -708,7 +754,7 @@ export type Database = {
           client_telephone?: string | null
           created_at?: string
           created_by?: string | null
-          donnees?: Json
+          donnees?: NonNullable<Json>
           entreprise_id: string
           id?: string
           metier: string
@@ -725,7 +771,7 @@ export type Database = {
           client_telephone?: string | null
           created_at?: string
           created_by?: string | null
-          donnees?: Json
+          donnees?: NonNullable<Json>
           entreprise_id?: string
           id?: string
           metier?: string
@@ -766,6 +812,7 @@ export type Database = {
           jour: number
           salarie_id: string
         }
+        ComputedFields: never
         Insert: {
           debut: string
           fin: string
@@ -800,6 +847,7 @@ export type Database = {
           taux_tva: number
           unite: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           designation: string
@@ -840,6 +888,7 @@ export type Database = {
           prestation_id: string | null
           salarie_id: string | null
         }
+        ComputedFields: never
         Insert: {
           client_email?: string | null
           client_nom: string
@@ -900,6 +949,7 @@ export type Database = {
           seuil_alerte: number | null
           unite: string
         }
+        ComputedFields: never
         Insert: {
           actif?: boolean
           coefficient?: number
@@ -944,6 +994,7 @@ export type Database = {
           profile_id: string
           role: Database["public"]["Enums"]["role_membre"]
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           entreprise_id: string
@@ -977,21 +1028,22 @@ export type Database = {
       }
       modules_calcul: {
         Row: {
-          champs: Json
+          champs: NonNullable<Json>
           created_at: string
           entreprise_id: string
-          formules: Json
+          formules: NonNullable<Json>
           id: string
           metier: string
           nom: string
           ordre: number
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
-          champs?: Json
+          champs?: NonNullable<Json>
           created_at?: string
           entreprise_id: string
-          formules?: Json
+          formules?: NonNullable<Json>
           id?: string
           metier: string
           nom: string
@@ -999,10 +1051,10 @@ export type Database = {
           updated_at?: string
         }
         Update: {
-          champs?: Json
+          champs?: NonNullable<Json>
           created_at?: string
           entreprise_id?: string
-          formules?: Json
+          formules?: NonNullable<Json>
           id?: string
           metier?: string
           nom?: string
@@ -1031,6 +1083,7 @@ export type Database = {
           salarie_id: string | null
           type: Database["public"]["Enums"]["type_mouvement_stock"]
         }
+        ComputedFields: never
         Insert: {
           chantier_id?: string | null
           created_at?: string
@@ -1093,6 +1146,7 @@ export type Database = {
           parrain_entreprise_id: string
           stripe_invoice_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           filleul_entreprise_id: string
@@ -1136,6 +1190,7 @@ export type Database = {
           rendez_vous_id: string
           type: string
         }
+        ComputedFields: never
         Insert: {
           chemin_stockage: string
           created_at?: string
@@ -1176,6 +1231,7 @@ export type Database = {
           prestation_id: string
           salarie_id: string
         }
+        ComputedFields: never
         Insert: {
           prestation_id: string
           salarie_id: string
@@ -1216,6 +1272,7 @@ export type Database = {
           relance_jours: number | null
           urgence_active: boolean
         }
+        ComputedFields: never
         Insert: {
           acompte_cents?: number | null
           actif?: boolean
@@ -1261,6 +1318,7 @@ export type Database = {
           id: string
           phone: string | null
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           full_name?: string | null
@@ -1284,6 +1342,7 @@ export type Database = {
           p256dh: string
           profile_id: string
         }
+        ComputedFields: never
         Insert: {
           cle_auth: string
           created_at?: string
@@ -1324,6 +1383,7 @@ export type Database = {
           statut: string
           titre: string
         }
+        ComputedFields: never
         Insert: {
           client_id?: string | null
           created_at?: string
@@ -1380,6 +1440,7 @@ export type Database = {
           cree_le: string
           id: number
         }
+        ComputedFields: never
         Insert: {
           cle: string
           cree_le?: string
@@ -1397,7 +1458,7 @@ export type Database = {
           acompte_paye: boolean
           adresse_client: string | null
           avis_demande: boolean
-          champs_perso: Json
+          champs_perso: NonNullable<Json>
           chantier_id: string | null
           client_id: string | null
           code_postal_client: string | null
@@ -1418,11 +1479,12 @@ export type Database = {
           statut: Database["public"]["Enums"]["statut_rdv"]
           token: string
         }
+        ComputedFields: never
         Insert: {
           acompte_paye?: boolean
           adresse_client?: string | null
           avis_demande?: boolean
-          champs_perso?: Json
+          champs_perso?: NonNullable<Json>
           chantier_id?: string | null
           client_id?: string | null
           code_postal_client?: string | null
@@ -1447,7 +1509,7 @@ export type Database = {
           acompte_paye?: boolean
           adresse_client?: string | null
           avis_demande?: boolean
-          champs_perso?: Json
+          champs_perso?: NonNullable<Json>
           chantier_id?: string | null
           client_id?: string | null
           code_postal_client?: string | null
@@ -1513,6 +1575,7 @@ export type Database = {
           rendez_vous_id: string
           salarie_id: string
         }
+        ComputedFields: never
         Insert: {
           created_at?: string
           google_event_id?: string | null
@@ -1556,6 +1619,7 @@ export type Database = {
           nom: string
           profile_id: string | null
         }
+        ComputedFields: never
         Insert: {
           actif?: boolean
           couleur?: string
@@ -1608,6 +1672,7 @@ export type Database = {
           salarie_id: string | null
           updated_at: string
         }
+        ComputedFields: never
         Insert: {
           entreprise_id: string
           id?: string
@@ -1865,12 +1930,24 @@ export type Database = {
       desabonner_client_public: { Args: { p_token: string }; Returns: Json }
       devis_par_token: { Args: { p_token: string }; Returns: Json }
       entreprise_active: { Args: { e: string }; Returns: boolean }
-      envoyer_rappels: { Args: never; Returns: undefined }
-      envoyer_rappels_planifies: { Args: never; Returns: undefined }
-      envoyer_recap_hebdo_stock: { Args: never; Returns: undefined }
-      envoyer_recap_quotidien: { Args: never; Returns: undefined }
-      envoyer_relances: { Args: never; Returns: undefined }
-      envoyer_relances_factures: { Args: never; Returns: undefined }
+      envoyer_rappels: { Args: Record<PropertyKey, never>; Returns: undefined }
+      envoyer_rappels_planifies: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      envoyer_recap_hebdo_stock: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      envoyer_recap_quotidien: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
+      envoyer_relances: { Args: Record<PropertyKey, never>; Returns: undefined }
+      envoyer_relances_factures: {
+        Args: Record<PropertyKey, never>
+        Returns: undefined
+      }
       ical_salarie: {
         Args: { p_token: string }
         Returns: {
@@ -1960,8 +2037,8 @@ export type Database = {
         }
         Returns: undefined
       }
-      test_simple: { Args: never; Returns: number }
-      test2: { Args: never; Returns: number }
+      test_simple: { Args: Record<PropertyKey, never>; Returns: number }
+      test2: { Args: Record<PropertyKey, never>; Returns: number }
       valider_demande_rdv: {
         Args: { p_accepter: boolean; p_rdv: string }
         Returns: undefined

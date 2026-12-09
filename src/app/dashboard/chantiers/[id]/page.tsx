@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatutBadge } from "@/components/statut-badge";
 import { ChantierFormDialog } from "@/components/dashboard/chantiers/chantier-form-dialog";
 import { EtapesChantier } from "@/components/dashboard/chantiers/etapes-chantier";
+import { ComptesRendusChantier } from "@/components/dashboard/chantiers/comptes-rendus-chantier";
 import { LierExistant } from "@/components/dashboard/chantiers/lier-existant";
 import { StatutChantierBoutons } from "@/components/dashboard/chantiers/statut-chantier-boutons";
 import { lierChantierRdv, lierChantierDocument } from "@/app/dashboard/chantiers/actions";
@@ -41,8 +42,9 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
 
   const admin = createAdminClient();
 
-  const [{ data: etapes }, { data: rdvLies }, { data: rdvDelies }, { data: clients }] = await Promise.all([
+  const [{ data: etapes }, { data: comptesRendus }, { data: rdvLies }, { data: rdvDelies }, { data: clients }] = await Promise.all([
     supabase.from("etapes_chantier").select("*").eq("chantier_id", id).order("ordre"),
+    supabase.from("comptes_rendus_chantier").select("*").eq("chantier_id", id).order("created_at", { ascending: false }),
     supabase
       .from("rendez_vous")
       .select("id, debut, statut, prestations(nom)")
@@ -130,6 +132,10 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
 
       <Card className="p-5">
         <EtapesChantier chantierId={chantier.id} etapes={etapes ?? []} />
+      </Card>
+
+      <Card className="p-5">
+        <ComptesRendusChantier chantierId={chantier.id} comptesRendus={comptesRendus ?? []} />
       </Card>
 
       <Card className="space-y-3 p-5">

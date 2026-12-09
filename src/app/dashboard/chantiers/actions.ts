@@ -4,9 +4,11 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
+import { getAnthropic, MODELE_ASSISTANT } from "@/lib/assistant/client";
 
 type Resultat = { ok: true } | { ok: false; erreur: string };
 type ResultatId = { ok: true; id: string } | { ok: false; erreur: string };
+type ResultatTexte = { ok: true; texte: string } | { ok: false; erreur: string };
 
 export async function creerChantier(formData: FormData): Promise<ResultatId> {
   const { entreprise, userId } = await getEntrepriseContext();
@@ -156,6 +158,74 @@ export async function supprimerEtape(etapeId: string, chantierId: string): Promi
 
     revalidatePath(`/dashboard/chantiers/${chantierId}`);
     revalidatePath("/dashboard/chantiers");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
+/** Structure un texte dicté (à la voix via le clavier du téléphone, ou tapé) en compte-rendu de chantier clair — ne l'enregistre pas, l'artisan relit et valide avant. */
+export async function structurerCompteRendu(texteBrut: string): Promise<ResultatTexte> {
+  const texte = texteBrut.trim();
+  if (!texte) return { ok: false, erreur: "Rien à structurer : dictez ou tapez d'abord quelques mots." };
+
+  try {
+    const anthropic = getAnthropic();
+    if (!anthropic) throw new Error("La structuration par l'IA n'est pas configurée.");
+
+    const reponse = await anthropic.messages.create({
+      model: MODELE_ASSISTANT,
+      max_tokens: 600,
+      messages: [
+        {
+          role: "user",
+          content:
+            "Voici des notes dictées ou tapées à la hâte par un artisan sur un chantier, probablement décousues ou mal ponctuées. " +
+            "Réécris-les en compte-rendu de chantier clair et bien formé, en français, à la troisième personne ou neutre, " +
+            "organisé si pertinent en sections courtes parmi : Travaux réalisés, Matériel utilisé ou manquant, Points de vigilance, Prochaines étapes " +
+            "(n'inclus que les sections pour lesquelles les notes donnent effectivement de quoi écrire). " +
+            "N'invente aucune information absente des notes. Réponds uniquement avec le compte-rendu, sans préambule ni commentaire.\n\n" +
+            `Notes : """${texte}"""`,
+        },
+      ],
+    });
+
+    const bloc = reponse.content.find((b) => b.type === "text");
+    if (!bloc || bloc.type !== "text" || !bloc.text.trim()) throw new Error("L'IA n'a renvoyé aucun texte.");
+
+    return { ok: true, texte: bloc.text.trim() };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
+export async function ajouterCompteRendu(chantierId: string, texte: string): Promise<Resultat> {
+  try {
+    if (!texte.trim()) throw new Error("Le compte-rendu est vide.");
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const { error } = await supabase
+      .from("comptes_rendus_chantier")
+      .insert({ chantier_id: chantierId, texte: texte.trim(), created_by: user?.id ?? null });
+    if (error) throw new Error(error.message);
+
+    revalidatePath(`/dashboard/chantiers/${chantierId}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
+export async function supprimerCompteRendu(id: string, chantierId: string): Promise<Resultat> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.from("comptes_rendus_chantier").delete().eq("id", id);
+    if (error) throw new Error(error.message);
+
+    revalidatePath(`/dashboard/chantiers/${chantierId}`);
     return { ok: true };
   } catch (err) {
     return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
