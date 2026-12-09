@@ -249,6 +249,21 @@ export function ReglagesForm({ entreprise }: { entreprise: Tables<"entreprises">
             description="En plus du rappel par e-mail."
             defaultChecked={entreprise.sms_actif}
           />
+          <div className="space-y-1.5 py-3">
+            <Label htmlFor="lienAvisGoogle">Lien d&apos;avis Google</Label>
+            <Input
+              id="lienAvisGoogle"
+              name="lienAvisGoogle"
+              type="url"
+              placeholder="https://g.page/r/..."
+              defaultValue={entreprise.lien_avis_google ?? ""}
+            />
+            <p className="text-sm text-muted">
+              Si renseigné et les rappels par SMS activés, un SMS avec ce lien est envoyé au client en plus de
+              l&apos;e-mail dès le rendez-vous marqué honoré — trouvez le vôtre sur votre fiche Google Business
+              Profile (« Obtenir plus d&apos;avis »).
+            </p>
+          </div>
           <Interrupteur
             name="recapActif"
             label="Récapitulatif quotidien par e-mail"

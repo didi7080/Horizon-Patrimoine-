@@ -522,6 +522,11 @@ export async function mettreAJourReglages(formData: FormData): Promise<Resultat>
       .map((z) => z.trim())
       .filter(Boolean);
 
+    const lienAvisGoogle = String(formData.get("lienAvisGoogle") ?? "").trim();
+    if (lienAvisGoogle && !/^https?:\/\//i.test(lienAvisGoogle)) {
+      return { ok: false, erreur: "Le lien d'avis Google doit commencer par http:// ou https://." };
+    }
+
     const { error } = await supabase
       .from("entreprises")
       .update({
@@ -540,6 +545,7 @@ export async function mettreAJourReglages(formData: FormData): Promise<Resultat>
         validation_manuelle: formData.get("validationManuelle") === "on",
         avis_actif: formData.get("avisActif") === "on",
         sms_actif: formData.get("smsActif") === "on",
+        lien_avis_google: lienAvisGoogle || null,
         recap_actif: formData.get("recapActif") === "on",
         recap_rdv_actif: formData.get("recapRdvActif") === "on",
         recap_devis_actif: formData.get("recapDevisActif") === "on",

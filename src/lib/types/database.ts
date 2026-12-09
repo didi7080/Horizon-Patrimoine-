@@ -564,6 +564,7 @@ export type Database = {
           fenetre_max_jours: number
           forme_juridique: string | null
           id: string
+          lien_avis_google: string | null
           logo_url: string | null
           mentions_legales: string | null
           metier: string | null
@@ -608,6 +609,7 @@ export type Database = {
           fenetre_max_jours?: number
           forme_juridique?: string | null
           id?: string
+          lien_avis_google?: string | null
           logo_url?: string | null
           mentions_legales?: string | null
           metier?: string | null
@@ -651,6 +653,7 @@ export type Database = {
           fenetre_max_jours?: number
           forme_juridique?: string | null
           id?: string
+          lien_avis_google?: string | null
           logo_url?: string | null
           mentions_legales?: string | null
           metier?: string | null
@@ -1758,6 +1761,7 @@ export type Database = {
               fenetre_max_jours: number
               forme_juridique: string | null
               id: string
+              lien_avis_google: string | null
               logo_url: string | null
               mentions_legales: string | null
               metier: string | null
@@ -1820,6 +1824,7 @@ export type Database = {
               fenetre_max_jours: number
               forme_juridique: string | null
               id: string
+              lien_avis_google: string | null
               logo_url: string | null
               mentions_legales: string | null
               metier: string | null
@@ -1882,6 +1887,7 @@ export type Database = {
           fenetre_max_jours: number
           forme_juridique: string | null
           id: string
+          lien_avis_google: string | null
           logo_url: string | null
           mentions_legales: string | null
           metier: string | null
