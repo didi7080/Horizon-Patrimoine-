@@ -8,6 +8,13 @@
 
 export class ErreurFormule extends Error {}
 
+/** Statut d'une valeur calculée par rapport à un seuil de validation optionnel ("ok" si respecté, "alerte" sinon, null si pas de seuil). */
+export function statutSeuil(valeur: number, seuil?: { valeur: number; sens: "min" | "max" }): "ok" | "alerte" | null {
+  if (!seuil || !Number.isFinite(valeur)) return null;
+  const respecte = seuil.sens === "min" ? valeur >= seuil.valeur : valeur <= seuil.valeur;
+  return respecte ? "ok" : "alerte";
+}
+
 type Jeton =
   | { type: "nombre"; valeur: number }
   | { type: "identifiant"; valeur: string }

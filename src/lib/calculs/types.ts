@@ -10,12 +10,16 @@ export type Champ = {
   aide?: string;
 };
 
+export type Seuil = { valeur: number; sens: "min" | "max" };
+
 export type Formule = {
   id: string;
   label: string;
   expression: string;
   unite?: string;
   decimales?: number;
+  /** Seuil de validation optionnel : le résultat doit être ≥ (min) ou ≤ (max) cette valeur pour être considéré conforme. */
+  seuil?: Seuil;
 };
 
 export type ModuleTemplate = {

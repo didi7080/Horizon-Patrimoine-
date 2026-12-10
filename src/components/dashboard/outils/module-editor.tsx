@@ -8,9 +8,10 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
+import { Badge } from "@/components/ui/badge";
 import { cn } from "@/lib/utils";
 import { enregistrerModule } from "@/app/dashboard/outils/actions";
-import { evaluerFormule, ErreurFormule } from "@/lib/calculs/evaluateur";
+import { evaluerFormule, ErreurFormule, statutSeuil } from "@/lib/calculs/evaluateur";
 import type { Champ, Formule, TypeChamp } from "@/lib/calculs/types";
 
 const classeChampSelect =
@@ -280,13 +281,49 @@ export function ModuleEditor({
                     <Trash2 className="size-4 text-destructive" />
                   </Button>
                 </div>
+                <div className="flex flex-wrap items-end gap-2 sm:col-span-6">
+                  <div className="flex-1">
+                    <Label className="text-xs text-muted">Seuil de validation (optionnel)</Label>
+                    <select
+                      className={classeChampSelect}
+                      value={formule.seuil?.sens ?? "aucun"}
+                      onChange={(e) => {
+                        const sens = e.target.value;
+                        if (sens !== "min" && sens !== "max") {
+                          modifierFormule(index, { seuil: undefined });
+                        } else {
+                          modifierFormule(index, { seuil: { sens, valeur: formule.seuil?.valeur ?? 0 } });
+                        }
+                      }}
+                    >
+                      <option value="aucun">Aucun</option>
+                      <option value="min">Minimum (doit être ≥)</option>
+                      <option value="max">Maximum (doit être ≤)</option>
+                    </select>
+                  </div>
+                  {formule.seuil && (
+                    <div className="flex-1">
+                      <Label className="text-xs text-muted">Valeur du seuil</Label>
+                      <Input
+                        type="number"
+                        value={formule.seuil.valeur}
+                        onChange={(e) => modifierFormule(index, { seuil: { sens: formule.seuil!.sens, valeur: Number(e.target.value) } })}
+                      />
+                    </div>
+                  )}
+                </div>
                 <div className="sm:col-span-12">
                   {resultat?.erreur ? (
                     <p className="text-xs text-destructive">{resultat.erreur}</p>
                   ) : resultat?.valeur !== undefined ? (
-                    <p className="text-xs text-muted">
+                    <p className="flex flex-wrap items-center gap-2 text-xs text-muted">
                       Résultat avec les valeurs de test : <span className="font-medium text-foreground">{arrondir(resultat.valeur, formule.decimales)}</span>{" "}
                       {formule.unite}
+                      {(() => {
+                        const statut = statutSeuil(resultat.valeur, formule.seuil);
+                        if (!statut) return null;
+                        return <Badge variant={statut === "ok" ? "success" : "danger"}>{statut === "ok" ? "OK" : "Alerte"}</Badge>;
+                      })()}
                     </p>
                   ) : null}
                 </div>

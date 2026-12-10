@@ -10,8 +10,8 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Badge } from "@/components/ui/badge";
-import { formatPrix } from "@/lib/utils";
-import { evaluerFormule, ErreurFormule } from "@/lib/calculs/evaluateur";
+import { formatPrix, cn } from "@/lib/utils";
+import { evaluerFormule, ErreurFormule, statutSeuil } from "@/lib/calculs/evaluateur";
 import { enregistrerDonneesEtude, changerStatutEtude } from "@/app/dashboard/outils/actions";
 import type { Champ, Formule, LigneMateriel } from "@/lib/calculs/types";
 
@@ -190,21 +190,33 @@ export function EtudeEditeur({
 
           {resultats.length > 0 && (
             <div className="grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-3">
-              {resultats.map(({ formule, valeur, erreur: erreurFormule }) => (
-                <div key={formule.id} className="rounded-lg bg-surface p-3">
-                  <p className="text-xs text-muted">{formule.label}</p>
-                  {erreurFormule ? (
-                    <p className="text-sm text-destructive">{erreurFormule}</p>
-                  ) : (
-                    <p className="text-lg font-semibold text-foreground">
-                      {valeur !== undefined && Number.isFinite(valeur)
-                        ? valeur.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 })
-                        : "—"}{" "}
-                      <span className="text-sm font-normal text-muted">{formule.unite}</span>
-                    </p>
-                  )}
-                </div>
-              ))}
+              {resultats.map(({ formule, valeur, erreur: erreurFormule }) => {
+                const statut = valeur !== undefined ? statutSeuil(valeur, formule.seuil) : null;
+                return (
+                  <div
+                    key={formule.id}
+                    className={cn(
+                      "rounded-lg border p-3",
+                      statut === "ok" && "border-success/30 bg-success-light",
+                      statut === "alerte" && "border-danger/30 bg-danger-light",
+                      !statut && "border-transparent bg-surface",
+                    )}
+                  >
+                    <p className="text-xs text-muted">{formule.label}</p>
+                    {erreurFormule ? (
+                      <p className="text-sm text-destructive">{erreurFormule}</p>
+                    ) : (
+                      <p className="flex flex-wrap items-center gap-2 text-lg font-semibold text-foreground">
+                        {valeur !== undefined && Number.isFinite(valeur)
+                          ? valeur.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 })
+                          : "—"}{" "}
+                        <span className="text-sm font-normal text-muted">{formule.unite}</span>
+                        {statut && <Badge variant={statut === "ok" ? "success" : "danger"}>{statut === "ok" ? "OK" : "Alerte"}</Badge>}
+                      </p>
+                    )}
+                  </div>
+                );
+              })}
             </div>
           )}
         </Card>

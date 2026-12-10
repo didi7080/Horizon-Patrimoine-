@@ -1,9 +1,10 @@
 import { notFound } from "next/navigation";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import { evaluerFormule } from "@/lib/calculs/evaluateur";
-import { formatPrix } from "@/lib/utils";
+import { evaluerFormule, statutSeuil } from "@/lib/calculs/evaluateur";
+import { formatPrix, cn } from "@/lib/utils";
 import { BoutonImprimer } from "@/components/dashboard/outils/bouton-imprimer";
+import { Badge } from "@/components/ui/badge";
 import type { Champ, DonneesEtude, Formule, LigneMateriel } from "@/lib/calculs/types";
 
 export const revalidate = 0;
@@ -91,17 +92,29 @@ export default async function PresentationEtudePage({ params }: PageProps<"/dash
             </table>
             {resultats.length > 0 && (
               <div className="mt-3 grid grid-cols-2 gap-3 sm:grid-cols-3">
-                {resultats.map(({ formule, valeur }) => (
-                  <div key={formule.id} className="rounded-lg bg-surface p-3">
-                    <p className="text-xs text-muted">{formule.label}</p>
-                    <p className="text-lg font-semibold text-foreground">
-                      {valeur !== undefined && Number.isFinite(valeur)
-                        ? valeur.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 })
-                        : "—"}{" "}
-                      <span className="text-sm font-normal text-muted">{formule.unite}</span>
-                    </p>
-                  </div>
-                ))}
+                {resultats.map(({ formule, valeur }) => {
+                  const statut = valeur !== undefined ? statutSeuil(valeur, formule.seuil) : null;
+                  return (
+                    <div
+                      key={formule.id}
+                      className={cn(
+                        "rounded-lg border p-3",
+                        statut === "ok" && "border-success/30 bg-success-light",
+                        statut === "alerte" && "border-danger/30 bg-danger-light",
+                        !statut && "border-transparent bg-surface",
+                      )}
+                    >
+                      <p className="text-xs text-muted">{formule.label}</p>
+                      <p className="flex flex-wrap items-center gap-2 text-lg font-semibold text-foreground">
+                        {valeur !== undefined && Number.isFinite(valeur)
+                          ? valeur.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 })
+                          : "—"}{" "}
+                        <span className="text-sm font-normal text-muted">{formule.unite}</span>
+                        {statut && <Badge variant={statut === "ok" ? "success" : "danger"}>{statut === "ok" ? "OK" : "Alerte"}</Badge>}
+                      </p>
+                    </div>
+                  );
+                })}
               </div>
             )}
           </div>
