@@ -11,7 +11,7 @@ import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
 import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@/components/ui/dialog";
-import { formatPrix } from "@/lib/utils";
+import { formatPrix, formatDateCourte, formatHeure } from "@/lib/utils";
 import {
   enregistrerLignesDocument,
   changerStatutDocument,
@@ -86,6 +86,9 @@ export function DocumentEditeur({
   factureExistanteId,
   bibliotheque,
   materielCatalogue,
+  signatureImage,
+  signatureNom,
+  signatureDate,
 }: {
   documentId: string;
   type: TypeDocument;
@@ -104,6 +107,9 @@ export function DocumentEditeur({
   factureExistanteId: string | null;
   bibliotheque: Tables<"lignes_bibliotheque">[];
   materielCatalogue: Pick<Tables<"materiel_catalogue">, "id" | "designation" | "unite" | "prix_achat_cents" | "coefficient">[];
+  signatureImage: string | null;
+  signatureNom: string | null;
+  signatureDate: string | null;
 }) {
   const router = useRouter();
   const [lignes, setLignes] = useState<LigneDocument[]>(lignesInitiales);
@@ -404,6 +410,17 @@ export function DocumentEditeur({
           </Link>
           .
         </p>
+      )}
+
+      {signatureImage && (
+        <Card className="flex flex-wrap items-center gap-4 p-4">
+          {/* eslint-disable-next-line @next/next/no-img-element */}
+          <img src={signatureImage} alt="Signature du client" className="h-16 w-auto rounded border border-border bg-white p-1" />
+          <p className="text-sm text-muted">
+            Signé par <span className="font-medium text-foreground">{signatureNom}</span>
+            {signatureDate && ` le ${formatDateCourte(signatureDate)} à ${formatHeure(signatureDate)}`}
+          </p>
+        </Card>
       )}
 
       <Card className="space-y-4 p-4">

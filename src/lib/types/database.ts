@@ -457,6 +457,11 @@ export type Database = {
           notes: string | null
           numero: string
           relance_envoyee: boolean
+          signature_date: string | null
+          signature_image: string | null
+          signature_ip: string | null
+          signature_nom: string | null
+          signature_user_agent: string | null
           statut: string
           token: string
           type: string
@@ -483,6 +488,11 @@ export type Database = {
           notes?: string | null
           numero: string
           relance_envoyee?: boolean
+          signature_date?: string | null
+          signature_image?: string | null
+          signature_ip?: string | null
+          signature_nom?: string | null
+          signature_user_agent?: string | null
           statut?: string
           token?: string
           type: string
@@ -508,6 +518,11 @@ export type Database = {
           notes?: string | null
           numero?: string
           relance_envoyee?: boolean
+          signature_date?: string | null
+          signature_image?: string | null
+          signature_ip?: string | null
+          signature_nom?: string | null
+          signature_user_agent?: string | null
           statut?: string
           token?: string
           type?: string
@@ -2052,7 +2067,14 @@ export type Database = {
         Returns: undefined
       }
       repondre_devis_public: {
-        Args: { p_accepter: boolean; p_token: string }
+        Args: {
+          p_accepter: boolean
+          p_ip?: string
+          p_signature_image?: string
+          p_signature_nom?: string
+          p_token: string
+          p_user_agent?: string
+        }
         Returns: undefined
       }
       reporter_rdv_public: {

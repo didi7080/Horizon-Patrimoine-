@@ -20,6 +20,9 @@ export type DevisPublic = {
   date_prestation: string | null;
   date_validite: string | null;
   notes: string | null;
+  signature_image: string | null;
+  signature_nom: string | null;
+  signature_date: string | null;
   entreprise_nom: string;
   entreprise_forme_juridique: string | null;
   entreprise_adresse: string | null;
@@ -157,7 +160,14 @@ function ContenuDevis({ devis, token }: { devis: DevisPublic; token: string }) {
         {devis.entreprise_mentions_legales && <p className="whitespace-pre-line">{devis.entreprise_mentions_legales}</p>}
       </div>
 
-      <RepondreDevis token={token} statutInitial={devis.statut} />
+      <RepondreDevis
+        token={token}
+        statutInitial={devis.statut}
+        clientNomInitial={devis.client_nom}
+        signatureImageInitiale={devis.signature_image}
+        signatureNomInitiale={devis.signature_nom}
+        signatureDateInitiale={devis.signature_date}
+      />
     </div>
   );
 }

@@ -88,6 +88,9 @@ export default async function DocumentPage({ params }: PageProps<"/dashboard/doc
         factureExistanteId={factureExistanteId}
         bibliotheque={bibliotheque ?? []}
         materielCatalogue={materielCatalogue ?? []}
+        signatureImage={document.signature_image}
+        signatureNom={document.signature_nom}
+        signatureDate={document.signature_date}
       />
     </div>
   );

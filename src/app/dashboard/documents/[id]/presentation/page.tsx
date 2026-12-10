@@ -143,8 +143,21 @@ export default async function PresentationDocumentPage({ params }: PageProps<"/d
           <div className="mt-6 flex justify-end print:break-inside-avoid">
             <div className="w-64 rounded-lg border border-border p-4 text-center">
               <p className="font-medium text-foreground">Bon pour accord</p>
-              <p className="mt-1 text-xs text-muted">Date et signature du client</p>
-              <div className="mt-8 h-16 border-b border-dashed border-border" />
+              {document.signature_image ? (
+                <>
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img src={document.signature_image} alt="Signature du client" className="mx-auto mt-2 h-16 w-auto" />
+                  <p className="mt-1 text-xs text-muted">
+                    Signé par {document.signature_nom}
+                    {document.signature_date && ` le ${formatDateCourte(document.signature_date)}`}
+                  </p>
+                </>
+              ) : (
+                <>
+                  <p className="mt-1 text-xs text-muted">Date et signature du client</p>
+                  <div className="mt-8 h-16 border-b border-dashed border-border" />
+                </>
+              )}
             </div>
           </div>
         )}
