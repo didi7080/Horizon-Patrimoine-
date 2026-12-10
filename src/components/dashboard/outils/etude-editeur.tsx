@@ -328,7 +328,8 @@ export function EtudeEditeur({
             </div>
           ) : (
             <p className="text-sm text-muted">
-              Aucune ligne pour le moment. Ajoutez {nomLigne.toLowerCase()} pour commencer le calcul.
+              Aucune ligne pour le moment. Cliquez sur « Ajouter » ci-dessus pour commencer — vous pourrez en
+              ajouter autant que nécessaire, et en supprimer à tout moment.
             </p>
           )}
         </Card>

@@ -143,6 +143,7 @@ export function ModuleEditor({
   return (
     <div className="space-y-6">
       <Card className="space-y-3 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand">Étape 1</p>
         <Label htmlFor="nom-module">Nom du modèle</Label>
         <Input
           id="nom-module"
@@ -150,9 +151,26 @@ export function ModuleEditor({
           onChange={(e) => setNom(e.target.value)}
           placeholder="Ex. Dosage béton, Métré carrelage..."
         />
+        <p className="text-sm text-muted">Un nom pour le retrouver facilement — vous pourrez toujours le modifier plus tard.</p>
+      </Card>
+
+      <Card className="space-y-3 border-brand/30 bg-brand-light/40 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand">Étape 2 — le plus simple pour commencer</p>
+        <div>
+          <h2 className="font-medium text-foreground">Ajouter un prix à l&apos;unité</h2>
+          <p className="text-sm text-muted">
+            Une quantité, un prix pour chaque unité, et le total se calcule automatiquement — pas besoin
+            d&apos;écrire de formule. Par exemple : vous facturez 2 € le m² de peinture ? Une ligne « Surface »
+            et une ligne « Prix au m² » suffisent, le total se met à jour tout seul.
+          </p>
+        </div>
+        <Button type="button" onClick={ajouterLigneTarifee}>
+          <Plus className="size-4" /> Ajouter un prix à l&apos;unité
+        </Button>
       </Card>
 
       <Card className="space-y-3 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand">Étape 3</p>
         <label className="flex items-start gap-2.5">
           <input
             type="checkbox"
@@ -163,9 +181,10 @@ export function ModuleEditor({
           <span>
             <span className="block font-medium text-foreground">Répéter ce modèle plusieurs fois par étude</span>
             <span className="block text-sm text-muted">
-              Utile quand le même calcul doit être refait pour plusieurs éléments (une pièce, une section, une
-              fenêtre, un salarié...) : l&apos;étude affichera un tableau avec une ligne par élément et un total,
-              au lieu d&apos;une seule saisie.
+              Vous calculez un seul total pour toute l&apos;étude (ex. un devis de peinture pour toute la
+              maison) ? Laissez décoché. Vous refaites le même calcul plusieurs fois (ex. une pièce après
+              l&apos;autre, une fenêtre après l&apos;autre) ? Cochez : l&apos;étude affichera un tableau avec
+              une ligne par élément et un total automatique.
             </span>
           </span>
         </label>
@@ -182,26 +201,16 @@ export function ModuleEditor({
         )}
       </Card>
 
-      <Card className="space-y-3 border-brand/30 bg-brand-light/40 p-4">
-        <div>
-          <h2 className="font-medium text-foreground">Ajouter un prix à l&apos;unité</h2>
-          <p className="text-sm text-muted">
-            Le plus simple pour commencer : une quantité, un prix pour chaque unité (ex. « 2 € le m² »), et
-            le total se calcule automatiquement. Pas besoin d&apos;écrire de formule.
-          </p>
-        </div>
-        <Button type="button" onClick={ajouterLigneTarifee}>
-          <Plus className="size-4" /> Ajouter un prix à l&apos;unité
-        </Button>
-      </Card>
-
       <Card className="space-y-4 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand">Étape 4 — si besoin d&apos;aller plus loin</p>
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-medium text-foreground">Champs à saisir</h2>
             <p className="text-sm text-muted">
-              Plus avancé : les informations que vous (ou votre salarié) renseignez sur le terrain, à combiner
-              vous-même dans une formule ci-dessous.
+              Les informations que vous (ou votre salarié) renseignez sur le terrain, à combiner vous-même dans
+              une formule ci-dessous. L&apos;<span className="font-medium text-foreground">identifiant</span> ne
+              sert qu&apos;à écrire vos formules (ex. « longueur ») ; c&apos;est le{" "}
+              <span className="font-medium text-foreground">libellé</span> que vous verrez affiché.
             </p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={ajouterChamp}>
@@ -209,7 +218,11 @@ export function ModuleEditor({
           </Button>
         </div>
 
-        {champs.length === 0 && <p className="text-sm text-muted">Aucun champ pour le moment.</p>}
+        {champs.length === 0 && (
+          <p className="text-sm text-muted">
+            Aucun champ pour le moment — inutile d&apos;en ajouter si l&apos;étape 2 ci-dessus vous suffit déjà.
+          </p>
+        )}
 
         <div className="space-y-3">
           {champs.map((champ, index) => (
@@ -269,12 +282,14 @@ export function ModuleEditor({
       </Card>
 
       <Card className="space-y-4 p-4">
+        <p className="text-xs font-semibold uppercase tracking-wide text-brand">Étape 5 — pour les calculs sur mesure</p>
         <div className="flex items-center justify-between">
           <div>
             <h2 className="font-medium text-foreground">Vos formules</h2>
             <p className="text-sm text-muted">
-              Plus avancé : utilisez les identifiants des champs ci-dessus. Opérateurs : + − × (*) ÷ (/) puissance (^)
-              et parenthèses. Fonctions : min, max, round, abs, sqrt, pow, floor, ceil.
+              Utilisez les identifiants des champs ci-dessus. Ex. : <code className="font-mono">longueur * largeur</code> pour
+              une surface, ou <code className="font-mono">(longueur + largeur) * 2</code> pour un périmètre. Opérateurs :
+              + − × (*) ÷ (/) puissance (^) et parenthèses. Fonctions : min, max, round, abs, sqrt, pow, floor, ceil.
             </p>
           </div>
           <Button type="button" variant="outline" size="sm" onClick={ajouterFormule}>
@@ -282,7 +297,11 @@ export function ModuleEditor({
           </Button>
         </div>
 
-        {formules.length === 0 && <p className="text-sm text-muted">Aucune formule pour le moment.</p>}
+        {formules.length === 0 && (
+          <p className="text-sm text-muted">
+            Aucune formule pour le moment — inutile d&apos;en écrire si l&apos;étape 2 ci-dessus vous suffit déjà.
+          </p>
+        )}
 
         <div className="space-y-3">
           {formules.map((formule, index) => {
@@ -373,10 +392,12 @@ export function ModuleEditor({
 
       {champs.some((c) => c.type === "nombre") && (
         <Card className="space-y-3 p-4">
+          <p className="text-xs font-semibold uppercase tracking-wide text-brand">Étape 6 — vérifiez avant d&apos;enregistrer</p>
           <div className="flex items-center gap-2">
             <FlaskConical className="size-4 text-brand" />
             <h2 className="font-medium text-foreground">Tester avec des valeurs</h2>
           </div>
+          <p className="text-sm text-muted">Essayez quelques chiffres pour vérifier que le résultat correspond bien à ce que vous attendez.</p>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
             {champs
               .filter((c) => c.type === "nombre")
@@ -396,10 +417,13 @@ export function ModuleEditor({
 
       {erreur && <p className="text-sm text-destructive">{erreur}</p>}
 
-      <Button type="button" onClick={enregistrer} disabled={pending} className={cn(pending && "opacity-80")}>
-        {pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
-        Enregistrer le modèle
-      </Button>
+      <div className="space-y-2">
+        <Button type="button" onClick={enregistrer} disabled={pending} className={cn(pending && "opacity-80")}>
+          {pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
+          Enregistrer le modèle
+        </Button>
+        <p className="text-xs text-muted">Pas de risque à se tromper : vous pourrez toujours revenir modifier ce modèle plus tard.</p>
+      </div>
     </div>
   );
 }
