@@ -1436,6 +1436,36 @@ export type Database = {
           },
         ]
       }
+      push_tokens_expo: {
+        Row: {
+          created_at: string
+          id: string
+          profile_id: string
+          token: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          id?: string
+          profile_id: string
+          token: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          profile_id?: string
+          token?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_expo_profile_id_fkey"
+            columns: ["profile_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       rappels_planifies: {
         Row: {
           client_id: string | null

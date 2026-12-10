@@ -611,6 +611,27 @@ export async function supprimerAbonnementPush(endpoint: string): Promise<Resulta
   }
 }
 
+/** Enregistre le jeton de push Expo transmis par la coquille native (mobile/), associé à l'utilisateur connecté. */
+export async function enregistrerTokenPushNatif(token: string): Promise<Resultat> {
+  try {
+    const jeton = token.trim();
+    if (!jeton) throw new Error("Jeton invalide.");
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) throw new Error("Non authentifié.");
+
+    const { error } = await supabase
+      .from("push_tokens_expo")
+      .upsert({ profile_id: user.id, token: jeton }, { onConflict: "profile_id,token" });
+    if (error) throw new Error(error.message);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
 export async function envoyerNotificationTestPush(): Promise<Resultat> {
   try {
     const supabase = await createClient();

@@ -11,10 +11,15 @@
     "ios": {
       "icon": "./assets/images/icon.png",
       "bundleIdentifier": "com.artisanrdv.app",
-      "supportsTablet": false
+      "supportsTablet": false,
+      "infoPlist": {
+        "NSCameraUsageDescription": "Pour ajouter une photo à un compte-rendu de chantier ou un justificatif de dépense.",
+        "NSPhotoLibraryUsageDescription": "Pour joindre une photo depuis votre pellicule à un compte-rendu de chantier ou un justificatif de dépense."
+      }
     },
     "android": {
       "package": "com.artisanrdv.app",
+      "permissions": ["CAMERA"],
       "adaptiveIcon": {
         "backgroundColor": "#1d6f5c",
         "foregroundImage": "./assets/images/android-icon-foreground.png"
@@ -26,6 +31,7 @@
     },
     "plugins": [
       "expo-router",
+      "expo-notifications",
       [
         "expo-splash-screen",
         {
