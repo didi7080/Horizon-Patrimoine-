@@ -15,6 +15,8 @@ const eslintConfig = defineConfig([
     // Service worker statique : hors du projet TypeScript, scope global
     // différent (ServiceWorkerGlobalScope), pas de règles React/Next à y appliquer.
     "public/sw.js",
+    // Projet Expo/React Native séparé, avec son propre eslint.config.js et tsconfig.json.
+    "mobile/**",
   ]),
 ]);
 

@@ -1,0 +1,43 @@
+{
+  "expo": {
+    "name": "ArtisanRDV",
+    "slug": "artisanrdv",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "icon": "./assets/images/icon.png",
+    "scheme": "artisanrdv",
+    "userInterfaceStyle": "light",
+    "backgroundColor": "#1d6f5c",
+    "ios": {
+      "icon": "./assets/images/icon.png",
+      "bundleIdentifier": "com.artisanrdv.app",
+      "supportsTablet": false
+    },
+    "android": {
+      "package": "com.artisanrdv.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#1d6f5c",
+        "foregroundImage": "./assets/images/android-icon-foreground.png"
+      },
+      "predictiveBackGestureEnabled": false
+    },
+    "web": {
+      "favicon": "./assets/images/favicon.png"
+    },
+    "plugins": [
+      "expo-router",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#1d6f5c",
+          "image": "./assets/images/splash-icon.png",
+          "imageWidth": 160
+        }
+      ]
+    ],
+    "experiments": {
+      "typedRoutes": true,
+      "reactCompiler": true
+    }
+  }
+}
