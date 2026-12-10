@@ -4,8 +4,9 @@ import { headers } from "next/headers";
 import { revalidatePath } from "next/cache";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { createAdminClient } from "@/lib/supabase/admin";
-import type { LigneDocument, TypeDocument } from "@/lib/documents/types";
+import { TAUX_TVA, type LigneDocument, type TypeDocument } from "@/lib/documents/types";
 import { resoudreOuCreerClient } from "@/lib/clients/resoudre";
+import { getAnthropic, MODELE_ASSISTANT } from "@/lib/assistant/client";
 import { envoyerRelanceDocument, emailArtisan } from "@/lib/documents/relance";
 import { emailConfigure, envoyerEmail } from "@/lib/email/client";
 import type { Tables } from "@/lib/types/database";
@@ -57,6 +58,88 @@ async function prochainNumero(supabase: AdminClient, entrepriseId: string, type:
 }
 
 type Resultat<T extends object = object> = ({ ok: true } & T) | { ok: false; erreur: string };
+
+function ligneIdAleatoire(): string {
+  return `ligne_${Math.random().toString(36).slice(2, 8)}`;
+}
+
+function normaliserLigneIA(valeur: unknown): LigneDocument | null {
+  if (!valeur || typeof valeur !== "object") return null;
+  const o = valeur as Record<string, unknown>;
+  const designation = String(o.designation ?? "").trim();
+  if (!designation) return null;
+  const quantite = Number(o.quantite);
+  const prixUnitaireCents = Number(o.prixUnitaireCents);
+  const tauxTva = Number(o.tauxTva);
+  return {
+    id: ligneIdAleatoire(),
+    designation,
+    unite: String(o.unite ?? "").trim() || "forfait",
+    quantite: Number.isFinite(quantite) && quantite > 0 ? quantite : 1,
+    prixUnitaireCents: Number.isFinite(prixUnitaireCents) && prixUnitaireCents >= 0 ? Math.round(prixUnitaireCents) : 0,
+    tauxTva: (TAUX_TVA as readonly number[]).includes(tauxTva) ? tauxTva : 20,
+  };
+}
+
+/** Transforme un texte dicté (à la voix via le clavier du téléphone, ou tapé) en lignes de devis/facture structurées — ne les enregistre pas, l'artisan relit et ajuste avant d'enregistrer. */
+export async function structurerLignesDocument(type: TypeDocument, texteBrut: string): Promise<Resultat<{ lignes: LigneDocument[] }>> {
+  const { entreprise } = await getEntrepriseContext();
+  const texte = texteBrut.trim();
+  if (!texte) return { ok: false, erreur: "Dictez ou saisissez une description des travaux et du matériel." };
+  try {
+    const anthropic = getAnthropic();
+    if (!anthropic) throw new Error("La structuration par l'IA n'est pas configurée.");
+
+    const supabase = admin();
+    const { data: bibliotheque } = await supabase
+      .from("lignes_bibliotheque")
+      .select("designation, unite, prix_unitaire_cents, taux_tva")
+      .eq("entreprise_id", entreprise.id)
+      .order("designation")
+      .limit(50);
+
+    const rappelBibliotheque =
+      bibliotheque && bibliotheque.length > 0
+        ? `\n\nLignes déjà enregistrées par cet artisan (réutilise la désignation et le prix exacts si le texte y fait visiblement référence) :\n${bibliotheque
+            .map((b) => `- ${b.designation} (${b.unite}, ${(b.prix_unitaire_cents / 100).toFixed(2)}€ HT, TVA ${b.taux_tva}%)`)
+            .join("\n")}`
+        : "";
+
+    const reponse = await anthropic.messages.create({
+      model: MODELE_ASSISTANT,
+      max_tokens: 2000,
+      messages: [
+        {
+          role: "user",
+          content:
+            `Un artisan dicte à l'oral la description des travaux et du matériel à faire figurer sur un ${type === "devis" ? "devis" : "une facture"}. ` +
+            `Transforme ce texte en lignes structurées.\n\nTexte dicté :\n"""\n${texte}\n"""` +
+            rappelBibliotheque +
+            `\n\nRéponds UNIQUEMENT avec un tableau JSON (aucun texte autour, aucun markdown), une entrée par ligne de prestation ou de matériel distincte, au format exact :\n` +
+            `[{"designation": string, "unite": string, "quantite": number, "prixUnitaireCents": number, "tauxTva": number}]\n\n` +
+            `Règles :\n` +
+            `- "unite" : déduis l'unité la plus naturelle (heure, forfait, m², m, unité, ml...).\n` +
+            `- "quantite" : le nombre mentionné, sinon 1.\n` +
+            `- "prixUnitaireCents" : prix unitaire HT en centimes déduit du texte (ex. "45 euros de l'heure" -> 4500) ; mets 0 si aucun prix n'est mentionné pour cette ligne.\n` +
+            `- "tauxTva" : 20 par défaut, 10 si des travaux de rénovation sur un logement de plus de 2 ans sont mentionnés, 5.5 si des travaux de rénovation énergétique sont mentionnés.\n` +
+            `- Ignore le nom du client et ses coordonnées : ne garde que les lignes de prestation/matériel.`,
+        },
+      ],
+    });
+
+    const bloc = reponse.content.find((b) => b.type === "text");
+    if (!bloc || bloc.type !== "text") throw new Error("L'IA n'a renvoyé aucun texte.");
+    const brut = bloc.text.trim().replace(/^```(?:json)?/i, "").replace(/```$/, "").trim();
+    const parsed: unknown = JSON.parse(brut);
+    if (!Array.isArray(parsed)) throw new Error("Réponse IA invalide.");
+    const lignes = parsed.map(normaliserLigneIA).filter((l): l is LigneDocument => l !== null);
+    if (lignes.length === 0) throw new Error("Aucune ligne n'a pu être identifiée dans ce texte.");
+
+    return { ok: true, lignes };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
 
 export async function creerDocument(type: TypeDocument, formData: FormData): Promise<Resultat<{ id: string }>> {
   const { entreprise, userId } = await getEntrepriseContext();

@@ -4,12 +4,13 @@ import { useMemo, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import Link from "next/link";
 import { toast } from "sonner";
-import { BookmarkPlus, Copy, ExternalLink, Link2, Loader2, Mail, MailWarning, Plus, Save, Trash2 } from "lucide-react";
+import { BookmarkPlus, Copy, ExternalLink, Link2, Loader2, Mail, MailWarning, Mic, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Card } from "@/components/ui/card";
 import { Textarea } from "@/components/ui/textarea";
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogFooter, DialogClose } from "@/components/ui/dialog";
 import { formatPrix } from "@/lib/utils";
 import {
   enregistrerLignesDocument,
@@ -21,6 +22,7 @@ import {
   relancerDocument,
   lienPublicDevis,
   envoyerLienDevisParEmail,
+  structurerLignesDocument,
 } from "@/app/dashboard/documents/actions";
 import { calculerTotaux, TAUX_TVA, type LigneDocument, type TypeDocument } from "@/lib/documents/types";
 import type { Tables } from "@/lib/types/database";
@@ -128,6 +130,9 @@ export function DocumentEditeur({
   const [pendingLien, startTransitionLien] = useTransition();
   const [pendingEnvoiLien, startTransitionEnvoiLien] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
+  const [dicteeOuverte, setDicteeOuverte] = useState(false);
+  const [texteDictee, setTexteDictee] = useState("");
+  const [pendingDictee, startTransitionDictee] = useTransition();
 
   const totaux = useMemo(() => calculerTotaux(lignes), [lignes]);
   const estFactureEnRetard =
@@ -182,6 +187,22 @@ export function DocumentEditeur({
       },
     ]);
     setChoixMateriel("");
+  }
+
+  function genererLignesDictee() {
+    if (!texteDictee.trim()) return;
+    startTransitionDictee(async () => {
+      const resultat = await structurerLignesDocument(type, texteDictee);
+      if (!resultat.ok) {
+        toast.error(resultat.erreur);
+        return;
+      }
+      setLignes((l) => [...l, ...resultat.lignes]);
+      setTexteDictee("");
+      setDicteeOuverte(false);
+      const n = resultat.lignes.length;
+      toast.success(`${n} ligne${n > 1 ? "s" : ""} ajoutée${n > 1 ? "s" : ""} — relisez et ajustez avant d'enregistrer.`);
+    });
   }
 
   function enregistrerDansBibliotheque(ligne: LigneDocument) {
@@ -439,6 +460,9 @@ export function DocumentEditeur({
                 ))}
               </select>
             )}
+            <Button type="button" variant="outline" size="sm" onClick={() => setDicteeOuverte(true)}>
+              <Mic className="size-3.5" /> Dicter les lignes
+            </Button>
             <Button type="button" variant="outline" size="sm" onClick={ajouterLigne}>
               <Plus className="size-3.5" /> Ajouter une ligne
             </Button>
@@ -599,6 +623,36 @@ export function DocumentEditeur({
           Supprimer ce document
         </Button>
       </div>
+
+      <Dialog open={dicteeOuverte} onOpenChange={setDicteeOuverte}>
+        <DialogContent>
+          <DialogHeader>
+            <DialogTitle>Dicter les lignes</DialogTitle>
+          </DialogHeader>
+          <p className="text-sm text-muted">
+            Appuyez sur le micro du clavier de votre téléphone et décrivez les travaux et le matériel, avec les prix si vous les
+            connaissez. L’IA génère les lignes du {type === "devis" ? "devis" : "la facture"} à relire avant d’enregistrer.
+          </p>
+          <Textarea
+            value={texteDictee}
+            onChange={(e) => setTexteDictee(e.target.value)}
+            rows={5}
+            placeholder="Ex. : Remplacement d'un chauffe-eau, deux heures de main d'œuvre à 45 euros, plus le chauffe-eau à 420 euros, TVA à 10%..."
+            autoFocus
+          />
+          <DialogFooter>
+            <DialogClose asChild>
+              <Button type="button" variant="ghost">
+                Annuler
+              </Button>
+            </DialogClose>
+            <Button type="button" onClick={genererLignesDictee} disabled={pendingDictee || !texteDictee.trim()}>
+              {pendingDictee ? <Loader2 className="size-4 animate-spin" /> : <Mic className="size-4" />}
+              Générer les lignes
+            </Button>
+          </DialogFooter>
+        </DialogContent>
+      </Dialog>
     </div>
   );
 }
