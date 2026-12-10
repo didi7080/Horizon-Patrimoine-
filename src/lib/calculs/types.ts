@@ -36,8 +36,18 @@ export type LigneMateriel = {
   prixUnitaireCents: number;
 };
 
+/** Une ligne d'une étude utilisant un module de calcul "répétable" (ex. une pièce, une section, une fenêtre...). */
+export type LigneEtude = {
+  id: string;
+  nom: string;
+  champs: Record<string, string | number | boolean>;
+};
+
 export type DonneesEtude = {
+  /** Valeurs des champs quand le module n'est pas répétable (une seule série de valeurs par étude). */
   champs?: Record<string, string | number | boolean>;
+  /** Lignes quand le module est répétable (plusieurs séries de valeurs, une par ligne). */
+  lignes?: LigneEtude[];
   materiel?: LigneMateriel[];
   synthese?: string;
 };

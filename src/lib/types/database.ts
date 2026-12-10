@@ -1051,9 +1051,11 @@ export type Database = {
           entreprise_id: string
           formules: NonNullable<Json>
           id: string
+          label_ligne: string | null
           metier: string
           nom: string
           ordre: number
+          repetable: boolean
           updated_at: string
         }
         ComputedFields: never
@@ -1063,9 +1065,11 @@ export type Database = {
           entreprise_id: string
           formules?: NonNullable<Json>
           id?: string
+          label_ligne?: string | null
           metier: string
           nom: string
           ordre?: number
+          repetable?: boolean
           updated_at?: string
         }
         Update: {
@@ -1074,9 +1078,11 @@ export type Database = {
           entreprise_id?: string
           formules?: NonNullable<Json>
           id?: string
+          label_ligne?: string | null
           metier?: string
           nom?: string
           ordre?: number
+          repetable?: boolean
           updated_at?: string
         }
         Relationships: [

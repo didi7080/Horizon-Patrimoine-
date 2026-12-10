@@ -84,13 +84,15 @@ export async function enregistrerModule(formData: FormData): Promise<Resultat<{ 
     if (!nom) throw new Error("Le nom du modèle est requis.");
     const champs = parserChamps(String(formData.get("champs") ?? "[]"));
     const formules = parserFormules(String(formData.get("formules") ?? "[]"));
+    const repetable = formData.get("repetable") === "on";
+    const labelLigne = String(formData.get("labelLigne") ?? "").trim() || null;
 
     const supabase = admin();
     let idFinal = id;
     if (id) {
       const { error } = await supabase
         .from("modules_calcul")
-        .update({ nom, champs, formules, updated_at: new Date().toISOString() })
+        .update({ nom, champs, formules, repetable, label_ligne: labelLigne, updated_at: new Date().toISOString() })
         .eq("id", id)
         .eq("entreprise_id", entreprise.id);
       if (error) throw new Error(error.message);
@@ -103,6 +105,8 @@ export async function enregistrerModule(formData: FormData): Promise<Resultat<{ 
           nom,
           champs,
           formules,
+          repetable,
+          label_ligne: labelLigne,
         })
         .select("id")
         .single();

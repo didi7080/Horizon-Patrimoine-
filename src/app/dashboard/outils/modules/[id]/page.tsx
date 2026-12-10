@@ -16,6 +16,8 @@ export default async function ModuleCalculPage({ params }: PageProps<"/dashboard
   let nomInitial = "";
   let champsInitiaux: Champ[] = [];
   let formulesInitiales: Formule[] = [];
+  let repetableInitial = false;
+  let labelLigneInitial: string | null = null;
 
   if (!nouveau) {
     const admin = createAdminClient();
@@ -30,6 +32,8 @@ export default async function ModuleCalculPage({ params }: PageProps<"/dashboard
     nomInitial = module_.nom;
     champsInitiaux = (module_.champs as Champ[]) ?? [];
     formulesInitiales = (module_.formules as Formule[]) ?? [];
+    repetableInitial = module_.repetable;
+    labelLigneInitial = module_.label_ligne;
   }
 
   return (
@@ -51,6 +55,8 @@ export default async function ModuleCalculPage({ params }: PageProps<"/dashboard
         nomInitial={nomInitial}
         champsInitiaux={champsInitiaux}
         formulesInitiales={formulesInitiales}
+        repetableInitial={repetableInitial}
+        labelLigneInitial={labelLigneInitial}
       />
     </div>
   );

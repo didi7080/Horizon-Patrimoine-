@@ -33,16 +33,22 @@ export function ModuleEditor({
   nomInitial,
   champsInitiaux,
   formulesInitiales,
+  repetableInitial = false,
+  labelLigneInitial,
 }: {
   moduleId: string | null;
   nomInitial: string;
   champsInitiaux: Champ[];
   formulesInitiales: Formule[];
+  repetableInitial?: boolean;
+  labelLigneInitial?: string | null;
 }) {
   const router = useRouter();
   const [nom, setNom] = useState(nomInitial);
   const [champs, setChamps] = useState<Champ[]>(champsInitiaux);
   const [formules, setFormules] = useState<Formule[]>(formulesInitiales);
+  const [repetable, setRepetable] = useState(repetableInitial);
+  const [labelLigne, setLabelLigne] = useState(labelLigneInitial ?? "");
   const [valeursTest, setValeursTest] = useState<Record<string, string>>({});
   const [pending, startTransition] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
@@ -121,6 +127,8 @@ export function ModuleEditor({
     formData.set("nom", nom);
     formData.set("champs", JSON.stringify(champs));
     formData.set("formules", JSON.stringify(formules));
+    if (repetable) formData.set("repetable", "on");
+    formData.set("labelLigne", labelLigne);
     startTransition(async () => {
       const resultat = await enregistrerModule(formData);
       if (!resultat.ok) {
@@ -142,6 +150,36 @@ export function ModuleEditor({
           onChange={(e) => setNom(e.target.value)}
           placeholder="Ex. Dosage béton, Métré carrelage..."
         />
+      </Card>
+
+      <Card className="space-y-3 p-4">
+        <label className="flex items-start gap-2.5">
+          <input
+            type="checkbox"
+            checked={repetable}
+            onChange={(e) => setRepetable(e.target.checked)}
+            className="mt-1 size-4 shrink-0 rounded border-border-strong accent-brand"
+          />
+          <span>
+            <span className="block font-medium text-foreground">Répéter ce modèle plusieurs fois par étude</span>
+            <span className="block text-sm text-muted">
+              Utile quand le même calcul doit être refait pour plusieurs éléments (une pièce, une section, une
+              fenêtre, un salarié...) : l&apos;étude affichera un tableau avec une ligne par élément et un total,
+              au lieu d&apos;une seule saisie.
+            </span>
+          </span>
+        </label>
+        {repetable && (
+          <div className="space-y-1.5 pl-6">
+            <Label htmlFor="label-ligne">Nom d&apos;une ligne</Label>
+            <Input
+              id="label-ligne"
+              value={labelLigne}
+              onChange={(e) => setLabelLigne(e.target.value)}
+              placeholder="Ex. Pièce, Section, Fenêtre, Zone..."
+            />
+          </div>
+        )}
       </Card>
 
       <Card className="space-y-3 border-brand/30 bg-brand-light/40 p-4">

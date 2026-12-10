@@ -13,7 +13,7 @@ import { Badge } from "@/components/ui/badge";
 import { formatPrix, cn } from "@/lib/utils";
 import { evaluerFormule, ErreurFormule, statutSeuil } from "@/lib/calculs/evaluateur";
 import { enregistrerDonneesEtude, changerStatutEtude } from "@/app/dashboard/outils/actions";
-import type { Champ, Formule, LigneMateriel } from "@/lib/calculs/types";
+import type { Champ, Formule, LigneEtude, LigneMateriel } from "@/lib/calculs/types";
 
 const classeSelect =
   "flex h-10 w-full rounded-lg border border-border-strong bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20";
@@ -22,48 +22,17 @@ function idAleatoire() {
   return `ligne_${Math.random().toString(36).slice(2, 8)}`;
 }
 
-export function EtudeEditeur({
-  etudeId,
-  statutInitial,
-  moduleChamps,
-  moduleFormules,
-  moduleNom,
-  valeursInitiales,
-  materielInitial,
-  syntheseInitiale,
-  catalogue,
-}: {
-  etudeId: string;
-  statutInitial: "brouillon" | "termine" | string;
-  moduleChamps: Champ[];
-  moduleFormules: Formule[];
-  moduleNom: string | null;
-  valeursInitiales: Record<string, string | number | boolean>;
-  materielInitial: LigneMateriel[];
-  syntheseInitiale: string;
-  catalogue: { id: string; designation: string; unite: string; prix_achat_cents: number | null; coefficient: number }[];
-}) {
-  const router = useRouter();
-  const [valeurs, setValeurs] = useState<Record<string, string>>(
-    Object.fromEntries(Object.entries(valeursInitiales).map(([k, v]) => [k, String(v)])),
-  );
-  const [materiel, setMateriel] = useState<LigneMateriel[]>(materielInitial);
-  const [synthese, setSynthese] = useState(syntheseInitiale);
-  const [statut, setStatut] = useState(statutInitial);
-  const [pending, startTransition] = useTransition();
-  const [pendingStatut, startTransitionStatut] = useTransition();
-  const [erreur, setErreur] = useState<string | null>(null);
+type ResultatFormule = { formule: Formule; valeur?: number; erreur?: string };
 
+/** Évalue toutes les formules d'un module pour une série de valeurs de champs donnée (une étude à saisie unique, ou une ligne d'une étude répétable). */
+function evaluerPourScope(moduleChamps: Champ[], moduleFormules: Formule[], valeurs: Record<string, string>): ResultatFormule[] {
   const portee: Record<string, number> = {};
   for (const champ of moduleChamps) {
     if (champ.type === "nombre") {
-      portee[champ.id] =
-        valeurs[champ.id] !== undefined && valeurs[champ.id] !== ""
-          ? Number(valeurs[champ.id])
-          : Number(champ.defaut ?? 0);
+      portee[champ.id] = valeurs[champ.id] !== undefined && valeurs[champ.id] !== "" ? Number(valeurs[champ.id]) : Number(champ.defaut ?? 0);
     }
   }
-  const resultats: { formule: Formule; valeur?: number; erreur?: string }[] = [];
+  const resultats: ResultatFormule[] = [];
   for (const formule of moduleFormules) {
     try {
       const valeur = evaluerFormule(formule.expression, portee);
@@ -73,11 +42,115 @@ export function EtudeEditeur({
       resultats.push({ formule, erreur: err instanceof ErreurFormule ? err.message : "Erreur" });
     }
   }
+  return resultats;
+}
+
+/** Une cellule de saisie compacte pour un champ du module, dans une ligne du tableau répétable. */
+function CelluleChamp({ champ, valeur, onChange }: { champ: Champ; valeur: string; onChange: (valeur: string) => void }) {
+  if (champ.type === "select" && champ.options) {
+    return (
+      <select className={classeSelect} value={valeur} onChange={(e) => onChange(e.target.value)}>
+        <option value="">—</option>
+        {champ.options.map((o) => (
+          <option key={o} value={o}>
+            {o}
+          </option>
+        ))}
+      </select>
+    );
+  }
+  if (champ.type === "booleen") {
+    return (
+      <select className={classeSelect} value={valeur || "false"} onChange={(e) => onChange(e.target.value)}>
+        <option value="false">Non</option>
+        <option value="true">Oui</option>
+      </select>
+    );
+  }
+  return (
+    <Input type={champ.type === "nombre" ? "number" : "text"} value={valeur} onChange={(e) => onChange(e.target.value)} className="min-w-24" />
+  );
+}
+
+type LigneEditee = { id: string; nom: string; valeurs: Record<string, string> };
+
+function versLigneEditee(ligne: LigneEtude): LigneEditee {
+  return { id: ligne.id, nom: ligne.nom, valeurs: Object.fromEntries(Object.entries(ligne.champs).map(([k, v]) => [k, String(v)])) };
+}
+
+export function EtudeEditeur({
+  etudeId,
+  statutInitial,
+  moduleChamps,
+  moduleFormules,
+  moduleNom,
+  moduleRepetable,
+  moduleLabelLigne,
+  valeursInitiales,
+  lignesInitiales,
+  materielInitial,
+  syntheseInitiale,
+  catalogue,
+}: {
+  etudeId: string;
+  statutInitial: "brouillon" | "termine" | string;
+  moduleChamps: Champ[];
+  moduleFormules: Formule[];
+  moduleNom: string | null;
+  moduleRepetable: boolean;
+  moduleLabelLigne: string | null;
+  valeursInitiales: Record<string, string | number | boolean>;
+  lignesInitiales: LigneEtude[];
+  materielInitial: LigneMateriel[];
+  syntheseInitiale: string;
+  catalogue: { id: string; designation: string; unite: string; prix_achat_cents: number | null; coefficient: number }[];
+}) {
+  const router = useRouter();
+  const [valeurs, setValeurs] = useState<Record<string, string>>(
+    Object.fromEntries(Object.entries(valeursInitiales).map(([k, v]) => [k, String(v)])),
+  );
+  const [lignes, setLignes] = useState<LigneEditee[]>(lignesInitiales.map(versLigneEditee));
+  const [materiel, setMateriel] = useState<LigneMateriel[]>(materielInitial);
+  const [synthese, setSynthese] = useState(syntheseInitiale);
+  const [statut, setStatut] = useState(statutInitial);
+  const [pending, startTransition] = useTransition();
+  const [pendingStatut, startTransitionStatut] = useTransition();
+  const [erreur, setErreur] = useState<string | null>(null);
+
+  const nomLigne = moduleLabelLigne?.trim() || "Ligne";
+
+  const resultats = useMemo(() => evaluerPourScope(moduleChamps, moduleFormules, valeurs), [moduleChamps, moduleFormules, valeurs]);
+
+  const resultatsParLigne = useMemo(
+    () => lignes.map((ligne) => evaluerPourScope(moduleChamps, moduleFormules, ligne.valeurs)),
+    [lignes, moduleChamps, moduleFormules],
+  );
+  const totauxFormules = useMemo(
+    () =>
+      moduleFormules.map((formule, indexFormule) => {
+        const valeursLignes = resultatsParLigne.map((r) => r[indexFormule]?.valeur).filter((v): v is number => v !== undefined && Number.isFinite(v));
+        return { formule, total: valeursLignes.length > 0 ? valeursLignes.reduce((a, b) => a + b, 0) : undefined };
+      }),
+    [resultatsParLigne, moduleFormules],
+  );
 
   const totalMateriel = useMemo(
     () => materiel.reduce((somme, ligne) => somme + ligne.quantite * ligne.prixUnitaireCents, 0),
     [materiel],
   );
+
+  function ajouterLigneEtude() {
+    setLignes((ls) => [...ls, { id: idAleatoire(), nom: `${nomLigne} ${ls.length + 1}`, valeurs: {} }]);
+  }
+  function modifierNomLigne(index: number, nom: string) {
+    setLignes((ls) => ls.map((l, i) => (i === index ? { ...l, nom } : l)));
+  }
+  function modifierValeurLigne(index: number, champId: string, valeur: string) {
+    setLignes((ls) => ls.map((l, i) => (i === index ? { ...l, valeurs: { ...l.valeurs, [champId]: valeur } } : l)));
+  }
+  function supprimerLigneEtude(index: number) {
+    setLignes((ls) => ls.filter((_, i) => i !== index));
+  }
 
   function ajouterLigne() {
     setMateriel((m) => [...m, { id: idAleatoire(), designation: "", unite: "u", quantite: 1, prixUnitaireCents: 0 }]);
@@ -100,14 +173,33 @@ export function EtudeEditeur({
 
   function enregistrer() {
     setErreur(null);
-    const champsAEnregistrer: Record<string, string | number | boolean> = {};
-    for (const champ of moduleChamps) {
-      const brut = valeurs[champ.id];
-      if (brut === undefined) continue;
-      champsAEnregistrer[champ.id] = champ.type === "nombre" ? Number(brut) : brut;
+    let champsAEnregistrer: Record<string, string | number | boolean> | undefined;
+    let lignesAEnregistrer: LigneEtude[] | undefined;
+    if (moduleRepetable) {
+      lignesAEnregistrer = lignes.map((ligne) => {
+        const champsLigne: Record<string, string | number | boolean> = {};
+        for (const champ of moduleChamps) {
+          const brut = ligne.valeurs[champ.id];
+          if (brut === undefined) continue;
+          champsLigne[champ.id] = champ.type === "nombre" ? Number(brut) : brut;
+        }
+        return { id: ligne.id, nom: ligne.nom, champs: champsLigne };
+      });
+    } else {
+      champsAEnregistrer = {};
+      for (const champ of moduleChamps) {
+        const brut = valeurs[champ.id];
+        if (brut === undefined) continue;
+        champsAEnregistrer[champ.id] = champ.type === "nombre" ? Number(brut) : brut;
+      }
     }
     startTransition(async () => {
-      const resultat = await enregistrerDonneesEtude(etudeId, { champs: champsAEnregistrer, materiel, synthese });
+      const resultat = await enregistrerDonneesEtude(etudeId, {
+        champs: champsAEnregistrer,
+        lignes: lignesAEnregistrer,
+        materiel,
+        synthese,
+      });
       if (!resultat.ok) {
         setErreur(resultat.erreur);
         return;
@@ -142,7 +234,105 @@ export function EtudeEditeur({
         </Button>
       </div>
 
-      {moduleChamps.length > 0 ? (
+      {moduleChamps.length > 0 && moduleRepetable ? (
+        <Card className="space-y-4 p-4">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <h2 className="font-medium text-foreground">{moduleNom}</h2>
+            <Button type="button" variant="outline" size="sm" onClick={ajouterLigneEtude}>
+              <Plus className="size-3.5" /> Ajouter {moduleLabelLigne?.trim() ? `: ${moduleLabelLigne}` : "une ligne"}
+            </Button>
+          </div>
+
+          {lignes.length > 0 ? (
+            <div className="overflow-x-auto">
+              <table className="w-full text-sm">
+                <thead>
+                  <tr className="border-b border-border text-left text-muted">
+                    <th className="py-1.5 pr-2">{nomLigne}</th>
+                    {moduleChamps.map((champ) => (
+                      <th key={champ.id} className="py-1.5 pr-2">
+                        {champ.label} {champ.unite && <span className="font-normal">({champ.unite})</span>}
+                      </th>
+                    ))}
+                    {moduleFormules.map((formule) => (
+                      <th key={formule.id} className="py-1.5 pr-2 text-right">
+                        {formule.label} {formule.unite && <span className="font-normal">({formule.unite})</span>}
+                      </th>
+                    ))}
+                    <th className="py-1.5" />
+                  </tr>
+                </thead>
+                <tbody>
+                  {lignes.map((ligne, index) => {
+                    const resultatsLigne = resultatsParLigne[index] ?? [];
+                    return (
+                      <tr key={ligne.id} className="border-b border-border last:border-0">
+                        <td className="py-1.5 pr-2">
+                          <Input value={ligne.nom} onChange={(e) => modifierNomLigne(index, e.target.value)} className="min-w-28" />
+                        </td>
+                        {moduleChamps.map((champ) => (
+                          <td key={champ.id} className="py-1.5 pr-2">
+                            <CelluleChamp
+                              champ={champ}
+                              valeur={ligne.valeurs[champ.id] ?? (champ.defaut !== undefined ? String(champ.defaut) : "")}
+                              onChange={(valeur) => modifierValeurLigne(index, champ.id, valeur)}
+                            />
+                          </td>
+                        ))}
+                        {moduleFormules.map((formule, indexFormule) => {
+                          const resultat = resultatsLigne[indexFormule];
+                          const statutFormule = resultat?.valeur !== undefined ? statutSeuil(resultat.valeur, formule.seuil) : null;
+                          return (
+                            <td key={formule.id} className="py-1.5 pr-2 text-right">
+                              {resultat?.erreur ? (
+                                <span className="text-xs text-destructive">{resultat.erreur}</span>
+                              ) : (
+                                <span
+                                  className={cn(
+                                    "inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 font-medium text-foreground",
+                                    statutFormule === "ok" && "bg-success-light text-success",
+                                    statutFormule === "alerte" && "bg-danger-light text-danger",
+                                  )}
+                                >
+                                  {resultat?.valeur !== undefined && Number.isFinite(resultat.valeur)
+                                    ? resultat.valeur.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 })
+                                    : "—"}
+                                </span>
+                              )}
+                            </td>
+                          );
+                        })}
+                        <td className="py-1.5 text-right">
+                          <Button type="button" variant="ghost" size="sm" onClick={() => supprimerLigneEtude(index)}>
+                            <Trash2 className="size-4 text-destructive" />
+                          </Button>
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+                <tfoot>
+                  <tr>
+                    <td colSpan={1 + moduleChamps.length} className="py-2 text-right font-semibold text-foreground">
+                      Total
+                    </td>
+                    {totauxFormules.map(({ formule, total }) => (
+                      <td key={formule.id} className="py-2 pr-2 text-right font-semibold text-foreground">
+                        {total !== undefined ? total.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 }) : "—"}
+                      </td>
+                    ))}
+                    <td />
+                  </tr>
+                </tfoot>
+              </table>
+            </div>
+          ) : (
+            <p className="text-sm text-muted">
+              Aucune ligne pour le moment. Ajoutez {nomLigne.toLowerCase()} pour commencer le calcul.
+            </p>
+          )}
+        </Card>
+      ) : moduleChamps.length > 0 ? (
         <Card className="space-y-4 p-4">
           <h2 className="font-medium text-foreground">{moduleNom}</h2>
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-3">
@@ -191,15 +381,15 @@ export function EtudeEditeur({
           {resultats.length > 0 && (
             <div className="grid grid-cols-1 gap-3 border-t border-border pt-4 sm:grid-cols-3">
               {resultats.map(({ formule, valeur, erreur: erreurFormule }) => {
-                const statut = valeur !== undefined ? statutSeuil(valeur, formule.seuil) : null;
+                const statutFormule = valeur !== undefined ? statutSeuil(valeur, formule.seuil) : null;
                 return (
                   <div
                     key={formule.id}
                     className={cn(
                       "rounded-lg border p-3",
-                      statut === "ok" && "border-success/30 bg-success-light",
-                      statut === "alerte" && "border-danger/30 bg-danger-light",
-                      !statut && "border-transparent bg-surface",
+                      statutFormule === "ok" && "border-success/30 bg-success-light",
+                      statutFormule === "alerte" && "border-danger/30 bg-danger-light",
+                      !statutFormule && "border-transparent bg-surface",
                     )}
                   >
                     <p className="text-xs text-muted">{formule.label}</p>
@@ -211,7 +401,7 @@ export function EtudeEditeur({
                           ? valeur.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 })
                           : "—"}{" "}
                         <span className="text-sm font-normal text-muted">{formule.unite}</span>
-                        {statut && <Badge variant={statut === "ok" ? "success" : "danger"}>{statut === "ok" ? "OK" : "Alerte"}</Badge>}
+                        {statutFormule && <Badge variant={statutFormule === "ok" ? "success" : "danger"}>{statutFormule === "ok" ? "OK" : "Alerte"}</Badge>}
                       </p>
                     )}
                   </div>
