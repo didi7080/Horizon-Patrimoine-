@@ -34,7 +34,7 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
 
   const { data: chantier } = await supabase
     .from("chantiers")
-    .select("*, clients(id, nom, telephone)")
+    .select("*, clients(id, nom, telephone), salaries(nom)")
     .eq("id", id)
     .eq("entreprise_id", entreprise.id)
     .maybeSingle();
@@ -42,7 +42,8 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
 
   const admin = createAdminClient();
 
-  const [{ data: etapes }, { data: comptesRendus }, { data: rdvLies }, { data: rdvDelies }, { data: clients }] = await Promise.all([
+  const [{ data: etapes }, { data: comptesRendus }, { data: rdvLies }, { data: rdvDelies }, { data: clients }, { data: salaries }] =
+    await Promise.all([
     supabase.from("etapes_chantier").select("*").eq("chantier_id", id).order("ordre"),
     supabase.from("comptes_rendus_chantier").select("*").eq("chantier_id", id).order("created_at", { ascending: false }),
     supabase
@@ -59,6 +60,7 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
       .order("debut", { ascending: false })
       .limit(20),
     supabase.from("clients").select("id, nom").eq("entreprise_id", entreprise.id).order("nom"),
+    supabase.from("salaries").select("id, nom").eq("entreprise_id", entreprise.id).eq("actif", true).order("nom"),
   ]);
 
   // Les tables `documents` et `materiel_catalogue` n'ont aucune policy RLS pour les
@@ -117,9 +119,10 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
           <p className="mt-1 text-muted">
             {chantier.clients?.nom}
             {chantier.clients?.telephone ? ` · ${chantier.clients.telephone}` : ""}
+            {chantier.salaries?.nom ? ` · Assigné à ${chantier.salaries.nom}` : ""}
           </p>
         </div>
-        <ChantierFormDialog clients={clients ?? []} chantier={chantier} />
+        <ChantierFormDialog clients={clients ?? []} salaries={salaries ?? []} chantier={chantier} />
       </div>
 
       <Card className="space-y-3 p-5">

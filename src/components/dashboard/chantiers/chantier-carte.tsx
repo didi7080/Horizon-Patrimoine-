@@ -15,6 +15,7 @@ export function ChantierCarte({
     statut: string;
     date_fin_prevue: string | null;
     clients?: { nom: string } | null;
+    salaries?: { nom: string } | null;
     etapes_chantier: { fait: boolean }[];
   };
   afficherClient?: boolean;
@@ -32,7 +33,12 @@ export function ChantierCarte({
           <Hammer className="size-5 shrink-0 text-muted-foreground" />
           <div>
             <p className="font-medium text-foreground">{chantier.titre}</p>
-            {afficherClient && <p className="text-sm text-muted">{chantier.clients?.nom ?? "Client"}</p>}
+            {afficherClient && (
+              <p className="text-sm text-muted">
+                {chantier.clients?.nom ?? "Client"}
+                {chantier.salaries?.nom && ` · ${chantier.salaries.nom}`}
+              </p>
+            )}
           </div>
         </div>
         <div className="flex items-center gap-3">

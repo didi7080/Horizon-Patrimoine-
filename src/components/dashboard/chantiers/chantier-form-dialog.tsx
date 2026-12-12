@@ -9,6 +9,9 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+
+const classeSelect =
+  "flex h-10 w-full rounded-lg border border-border-strong bg-background px-3 py-2 text-sm text-foreground outline-none focus-visible:border-brand focus-visible:ring-2 focus-visible:ring-brand/20";
 import {
   Dialog,
   DialogContent,
@@ -24,10 +27,12 @@ export function ChantierFormDialog({
   clients,
   clientIdFixe,
   chantier,
+  salaries = [],
 }: {
   clients: { id: string; nom: string }[];
   clientIdFixe?: string;
   chantier?: Tables<"chantiers">;
+  salaries?: { id: string; nom: string }[];
 }) {
   const [open, setOpen] = useState(false);
   const [erreur, setErreur] = useState<string | null>(null);
@@ -98,6 +103,20 @@ export function ChantierFormDialog({
               <Input id="dateFinPrevue" name="dateFinPrevue" type="date" defaultValue={chantier?.date_fin_prevue ?? ""} />
             </div>
           </div>
+          {salaries.length > 0 && (
+            <div className="space-y-1.5">
+              <Label htmlFor="salarieId">Assigné à</Label>
+              <select id="salarieId" name="salarieId" className={classeSelect} defaultValue={chantier?.salarie_id ?? ""}>
+                <option value="">Non assigné</option>
+                {salaries.map((s) => (
+                  <option key={s.id} value={s.id}>
+                    {s.nom}
+                  </option>
+                ))}
+              </select>
+              <p className="text-xs text-muted">La personne assignée (et vous) recevez une notification à chaque assignation.</p>
+            </div>
+          )}
           <div className="space-y-1.5">
             <Label htmlFor="notes">Notes</Label>
             <Textarea id="notes" name="notes" defaultValue={chantier?.notes ?? ""} />

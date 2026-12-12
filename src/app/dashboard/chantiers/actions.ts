@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { getAnthropic, MODELE_ASSISTANT } from "@/lib/assistant/client";
 import { fichierSur, TYPES_IMAGE } from "@/lib/upload-securise";
+import { notifierAssignationChantier } from "@/lib/notifications/chantiers";
 import type Anthropic from "@anthropic-ai/sdk";
 
 type Resultat = { ok: true } | { ok: false; erreur: string };
@@ -47,6 +48,7 @@ export async function creerChantier(formData: FormData): Promise<ResultatId> {
     const dateDebut = String(formData.get("dateDebutPrevue") ?? "").trim();
     const dateFin = String(formData.get("dateFinPrevue") ?? "").trim();
     const notes = String(formData.get("notes") ?? "").trim();
+    const salarieId = String(formData.get("salarieId") ?? "").trim();
 
     if (!clientId) throw new Error("Le client est requis.");
     if (!titre) throw new Error("Le titre du chantier est requis.");
@@ -61,11 +63,14 @@ export async function creerChantier(formData: FormData): Promise<ResultatId> {
         date_debut_prevue: dateDebut || null,
         date_fin_prevue: dateFin || null,
         notes: notes || null,
+        salarie_id: salarieId || null,
         created_by: userId,
       })
       .select("id")
       .single();
     if (error) throw new Error(error.message);
+
+    if (salarieId) await notifierAssignationChantier(data.id);
 
     revalidatePath("/dashboard/chantiers");
     revalidatePath(`/dashboard/clients/${clientId}`);
@@ -84,7 +89,10 @@ export async function mettreAJourChantier(id: string, formData: FormData): Promi
     const dateDebut = String(formData.get("dateDebutPrevue") ?? "").trim();
     const dateFin = String(formData.get("dateFinPrevue") ?? "").trim();
     const notes = String(formData.get("notes") ?? "").trim();
+    const salarieId = String(formData.get("salarieId") ?? "").trim();
     if (!titre) throw new Error("Le titre du chantier est requis.");
+
+    const { data: avant } = await supabase.from("chantiers").select("salarie_id").eq("id", id).single();
 
     const { data: chantier, error } = await supabase
       .from("chantiers")
@@ -94,11 +102,14 @@ export async function mettreAJourChantier(id: string, formData: FormData): Promi
         date_debut_prevue: dateDebut || null,
         date_fin_prevue: dateFin || null,
         notes: notes || null,
+        salarie_id: salarieId || null,
       })
       .eq("id", id)
       .select("client_id")
       .single();
     if (error) throw new Error(error.message);
+
+    if (salarieId && salarieId !== avant?.salarie_id) await notifierAssignationChantier(id);
 
     revalidatePath("/dashboard/chantiers");
     revalidatePath(`/dashboard/chantiers/${id}`);

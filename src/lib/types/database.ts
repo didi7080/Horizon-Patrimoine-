@@ -220,6 +220,7 @@ export type Database = {
           entreprise_id: string
           id: string
           notes: string | null
+          salarie_id: string | null
           statut: Database["public"]["Enums"]["statut_chantier"]
           titre: string
         }
@@ -234,6 +235,7 @@ export type Database = {
           entreprise_id: string
           id?: string
           notes?: string | null
+          salarie_id?: string | null
           statut?: Database["public"]["Enums"]["statut_chantier"]
           titre: string
         }
@@ -247,6 +249,7 @@ export type Database = {
           entreprise_id?: string
           id?: string
           notes?: string | null
+          salarie_id?: string | null
           statut?: Database["public"]["Enums"]["statut_chantier"]
           titre?: string
         }
@@ -263,6 +266,13 @@ export type Database = {
             columns: ["entreprise_id"]
             isOneToOne: false
             referencedRelation: "entreprises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "chantiers_salarie_id_fkey"
+            columns: ["salarie_id"]
+            isOneToOne: false
+            referencedRelation: "salaries"
             referencedColumns: ["id"]
           },
         ]
