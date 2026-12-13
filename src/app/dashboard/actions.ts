@@ -58,6 +58,47 @@ export async function reaffecterRdv(rdvId: string, salarieId: string): Promise<R
   }
 }
 
+/** Déplace un rendez-vous (vue planning glisser-déposer) : nouvelle heure et/ou nouveau salarié, avec vérification de conflit. */
+export async function replanifierRdv(rdvId: string, debut: string, fin: string, salarieId: string): Promise<Resultat> {
+  const { entreprise } = await getEntrepriseContext();
+  try {
+    const supabase = await createClient();
+    const debutMs = new Date(debut).getTime();
+    const finMs = new Date(fin).getTime();
+    const battementMs = entreprise.battement_min * 60_000;
+
+    const [{ data: rdvsAutres }, { data: absences }] = await Promise.all([
+      supabase
+        .from("rendez_vous")
+        .select("debut, fin")
+        .eq("salarie_id", salarieId)
+        .neq("id", rdvId)
+        .in("statut", ["confirme", "demande"]),
+      supabase.from("absences").select("debut, fin").eq("salarie_id", salarieId),
+    ]);
+
+    const chevauche = (debutAutre: string, finAutre: string) =>
+      new Date(debutAutre).getTime() - battementMs < finMs && new Date(finAutre).getTime() + battementMs > debutMs;
+
+    if ((rdvsAutres ?? []).some((r) => chevauche(r.debut, r.fin))) {
+      return { ok: false, erreur: "Ce collègue a déjà un rendez-vous sur ce créneau." };
+    }
+    if ((absences ?? []).some((a) => chevauche(a.debut, a.fin))) {
+      return { ok: false, erreur: "Ce collègue est marqué absent sur ce créneau." };
+    }
+
+    const { error } = await supabase.from("rendez_vous").update({ debut, fin, salarie_id: salarieId }).eq("id", rdvId);
+    if (error) throw new Error(error.message);
+    await synchroniserRdvEtParticipantsGoogle(rdvId);
+    revalidatePath("/dashboard");
+    revalidatePath("/dashboard/rendez-vous");
+    revalidatePath("/dashboard/ma-journee");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
 export async function demarrerIntervention(rdvId: string): Promise<Resultat> {
   try {
     const supabase = await createClient();

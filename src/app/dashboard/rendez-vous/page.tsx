@@ -1,14 +1,18 @@
+import type { ReactNode } from "react";
 import Link from "next/link";
 import { RdvRow, type RdvAvecRelations } from "@/components/dashboard/rdv-row";
+import { PlanningJour, type RdvPlanning } from "@/components/dashboard/planning-jour";
 import { Card } from "@/components/ui/card";
 import { cn, formatDateLongue } from "@/lib/utils";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { createClient } from "@/lib/supabase/server";
+import { dateDuJourParis, jourAdjacentParis, plageJourParis } from "@/lib/temps-paris";
 
 export const revalidate = 0;
 
 const ONGLETS = [
   { value: "a-venir", label: "À venir" },
+  { value: "planning", label: "Planning" },
   { value: "demandes", label: "Demandes" },
   { value: "passes", label: "Passés" },
   { value: "annules", label: "Annulés" },
@@ -41,19 +45,52 @@ export default async function RendezVousPage({
   const chantiersEquipe = (chantiersEntreprise ?? []).map((c) => ({ id: c.id, titre: `${c.titre} — ${c.clients?.nom ?? ""}` }));
 
   const maintenant = new Date().toISOString();
+  const dateIso = typeof params.date === "string" ? params.date : dateDuJourParis();
 
-  if (onglet === "a-venir") {
-    query = query.eq("statut", "confirme").gte("debut", maintenant).order("debut");
-  } else if (onglet === "demandes") {
-    query = query.eq("statut", "demande").order("debut");
-  } else if (onglet === "passes") {
-    query = query.in("statut", ["confirme", "honore", "absent"]).lt("debut", maintenant).order("debut", { ascending: false });
+  let liste: RdvAvecRelations[] = [];
+  let rdvsPlanning: RdvPlanning[] = [];
+  const detailsParId: Record<string, ReactNode> = {};
+
+  if (onglet === "planning") {
+    const { debut, fin } = plageJourParis(dateIso);
+    const { data: rdvsJour } = await supabase
+      .from("rendez_vous")
+      .select(selectRdv)
+      .eq("entreprise_id", entreprise.id)
+      .eq("statut", "confirme")
+      .gte("debut", debut)
+      .lt("debut", fin)
+      .order("debut")
+      .limit(100);
+    liste = (rdvsJour ?? []) as RdvAvecRelations[];
+    rdvsPlanning = liste.map((rdv) => ({
+      id: rdv.id,
+      debut: rdv.debut,
+      fin: rdv.fin,
+      salarieId: rdv.salarie_id,
+      prestation: rdv.prestations?.nom ?? "Rendez-vous",
+      client: rdv.clients?.nom ?? "Client",
+      urgence: !!rdv.prestations?.urgence_active,
+    }));
+    for (const rdv of liste) {
+      detailsParId[rdv.id] = (
+        <RdvRow key={rdv.id} rdv={rdv} salariesEquipe={salariesEquipe ?? []} chantiersEquipe={chantiersEquipe} />
+      );
+    }
   } else {
-    query = query.eq("statut", "annule").order("debut", { ascending: false });
-  }
+    if (onglet === "a-venir") {
+      query = query.eq("statut", "confirme").gte("debut", maintenant).order("debut");
+    } else if (onglet === "demandes") {
+      query = query.eq("statut", "demande").order("debut");
+    } else if (onglet === "passes") {
+      query = query.in("statut", ["confirme", "honore", "absent"]).lt("debut", maintenant).order("debut", { ascending: false });
+    } else {
+      query = query.eq("statut", "annule").order("debut", { ascending: false });
+    }
 
-  const { data: rdvs } = await query.limit(100);
-  const liste = (rdvs ?? []) as RdvAvecRelations[];
+    const { data: rdvs } = await query.limit(100);
+    liste = (rdvs ?? []) as RdvAvecRelations[];
+  }
 
   const groupes = new Map<string, RdvAvecRelations[]>();
   for (const rdv of liste) {
@@ -84,7 +121,18 @@ export default async function RendezVousPage({
         ))}
       </div>
 
-      {groupes.size === 0 ? (
+      {onglet === "planning" ? (
+        <PlanningJour
+          key={dateIso}
+          dateIso={dateIso}
+          datePrecedente={jourAdjacentParis(dateIso, -1)}
+          dateSuivante={jourAdjacentParis(dateIso, 1)}
+          estAujourdhui={dateIso === dateDuJourParis()}
+          salaries={salariesEquipe ?? []}
+          rdvs={rdvsPlanning}
+          details={detailsParId}
+        />
+      ) : groupes.size === 0 ? (
         <Card className="p-10 text-center text-sm text-muted">Aucun rendez-vous ici.</Card>
       ) : (
         <div className="space-y-6">
