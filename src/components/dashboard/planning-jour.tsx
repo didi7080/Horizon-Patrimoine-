@@ -231,6 +231,7 @@ export function PlanningJour({
                     {salaries.map((sal, idx) => (
                       <div
                         key={sal.id}
+                        data-testid={`colonne-${sal.id}`}
                         className="flex-1 border-r border-border"
                         style={{
                           backgroundColor: apercu?.colIdx === idx ? "#f0fdf9" : undefined,
@@ -262,6 +263,7 @@ export function PlanningJour({
                     return (
                       <div
                         key={rdv.id}
+                        data-testid={`carte-rdv-${rdv.id}`}
                         onPointerDown={(e) => onPointerDown(e, rdv)}
                         onPointerMove={(e) => onPointerMove(e, rdv)}
                         onPointerUp={(e) => onPointerUp(e, rdv)}
