@@ -50,7 +50,10 @@ export async function envoyerFactureSuperPdp(documentId: string, entrepriseId: s
   try {
     xml = await genererXmlFacture(document, entreprise, client);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Erreur de génération du document.";
+    const base = err instanceof Error ? err.message : "Erreur de génération du document.";
+    // La librairie de génération (ajv) place le détail des erreurs de schéma dans .errors, pas dans .message.
+    const details = err && typeof err === "object" && "errors" in err ? (err as { errors: unknown }).errors : null;
+    const message = details ? `${base} : ${JSON.stringify(details)}` : base;
     await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: message }).eq("id", documentId);
     return { ok: false, erreur: message };
   }
