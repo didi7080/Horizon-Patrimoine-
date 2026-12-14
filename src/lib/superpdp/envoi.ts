@@ -64,10 +64,12 @@ export async function envoyerFactureSuperPdp(documentId: string, entrepriseId: s
     const corps = (await res.json().catch(() => null)) as Record<string, unknown> | null;
 
     if (!res.ok) {
-      const message =
+      const base =
         (typeof corps?.message === "string" && corps.message) ||
         (typeof corps?.error === "string" && corps.error) ||
-        `Erreur SUPER PDP (${res.status}).`;
+        `Erreur SUPER PDP (${res.status})`;
+      const details = corps?.details ?? corps?.errors ?? corps?.issues;
+      const message = details ? `${base} : ${JSON.stringify(details)}` : base;
       await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: message }).eq("id", documentId);
       return { ok: false, erreur: message };
     }
