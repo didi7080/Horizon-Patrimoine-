@@ -50,9 +50,13 @@ export async function envoyerFactureSuperPdp(documentId: string, entrepriseId: s
   try {
     xml = await genererXmlFacture(document, entreprise, client);
   } catch (err) {
-    const message = err instanceof Error ? err.message : "Erreur de génération du document.";
-    await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: message }).eq("id", documentId);
-    return { ok: false, erreur: message };
+    // DIAGNOSTIC TEMPORAIRE : capture toutes les propriétés de l'erreur (ajv expose souvent le détail ailleurs que .message).
+    const brut =
+      err instanceof Error
+        ? `${err.message} | ${JSON.stringify(Object.getOwnPropertyNames(err).reduce((o, k) => ({ ...o, [k]: (err as never as Record<string, unknown>)[k] }), {}))}`
+        : JSON.stringify(err);
+    await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: brut.slice(0, 2000) }).eq("id", documentId);
+    return { ok: false, erreur: "Erreur de génération (diagnostic enregistré)" };
   }
 
   try {
