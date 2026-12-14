@@ -321,6 +321,23 @@ export async function deconnecterGoogleCalendar(salarieId: string): Promise<Resu
   }
 }
 
+export async function deconnecterSuperPdp(): Promise<Resultat> {
+  const { entreprise } = await getEntrepriseContext();
+  try {
+    const admin = createAdminClient();
+    if (!admin) throw new Error("La connexion à la base de données n'est pas configurée.");
+    const { error } = await admin
+      .from("entreprises")
+      .update({ superpdp_refresh_token: null, superpdp_connecte_le: null })
+      .eq("id", entreprise.id);
+    if (error) throw new Error(error.message);
+    revalidatePath("/dashboard/reglages");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
 // --- Prestations ----------------------------------------------------------
 
 export async function enregistrerPrestation(formData: FormData): Promise<Resultat> {

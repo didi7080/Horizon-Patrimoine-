@@ -288,6 +288,7 @@ export type Database = {
           nom: string
           notes: string | null
           profile_id: string | null
+          siret: string | null
           telephone: string | null
           token: string
         }
@@ -302,6 +303,7 @@ export type Database = {
           nom: string
           notes?: string | null
           profile_id?: string | null
+          siret?: string | null
           telephone?: string | null
           token?: string
         }
@@ -315,6 +317,7 @@ export type Database = {
           nom?: string
           notes?: string | null
           profile_id?: string | null
+          siret?: string | null
           telephone?: string | null
           token?: string
         }
@@ -610,6 +613,8 @@ export type Database = {
           slug: string
           sms_actif: boolean
           stripe_connect_account_id: string | null
+          superpdp_connecte_le: string | null
+          superpdp_refresh_token: string | null
           telephone: string | null
           validation_manuelle: boolean
           ville: string | null
@@ -656,6 +661,8 @@ export type Database = {
           slug: string
           sms_actif?: boolean
           stripe_connect_account_id?: string | null
+          superpdp_connecte_le?: string | null
+          superpdp_refresh_token?: string | null
           telephone?: string | null
           validation_manuelle?: boolean
           ville?: string | null
@@ -701,6 +708,8 @@ export type Database = {
           slug?: string
           sms_actif?: boolean
           stripe_connect_account_id?: string | null
+          superpdp_connecte_le?: string | null
+          superpdp_refresh_token?: string | null
           telephone?: string | null
           validation_manuelle?: boolean
           ville?: string | null
@@ -1889,6 +1898,8 @@ export type Database = {
               slug: string
               sms_actif: boolean
               stripe_connect_account_id: string | null
+              superpdp_connecte_le: string | null
+              superpdp_refresh_token: string | null
               telephone: string | null
               validation_manuelle: boolean
               ville: string | null
@@ -1953,6 +1964,8 @@ export type Database = {
               slug: string
               sms_actif: boolean
               stripe_connect_account_id: string | null
+              superpdp_connecte_le: string | null
+              superpdp_refresh_token: string | null
               telephone: string | null
               validation_manuelle: boolean
               ville: string | null
@@ -2017,6 +2030,8 @@ export type Database = {
           slug: string
           sms_actif: boolean
           stripe_connect_account_id: string | null
+          superpdp_connecte_le: string | null
+          superpdp_refresh_token: string | null
           telephone: string | null
           validation_manuelle: boolean
           ville: string | null
