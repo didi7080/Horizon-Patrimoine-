@@ -60,6 +60,8 @@ export function construireInvoiceUbl(document: DocumentFacture, entreprise: Entr
   const totaux = calculerTotaux(lignes);
 
   const partieVendeur: Record<string, unknown> = {
+    "cbc:EndpointID": entreprise.siret ?? "",
+    "cbc:EndpointID@schemeID": "0009",
     "cac:PartyLegalEntity": {
       "cbc:RegistrationName": entreprise.nom,
       ...(entreprise.siret ? { "cbc:CompanyID": entreprise.siret } : {}),
@@ -76,6 +78,8 @@ export function construireInvoiceUbl(document: DocumentFacture, entreprise: Entr
   }
 
   const partieAcheteur: Record<string, unknown> = {
+    "cbc:EndpointID": client.siret ?? "",
+    "cbc:EndpointID@schemeID": "0009",
     "cac:PartyLegalEntity": {
       "cbc:RegistrationName": client.nom,
       ...(client.siret ? { "cbc:CompanyID": client.siret } : {}),
