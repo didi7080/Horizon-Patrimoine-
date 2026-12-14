@@ -572,6 +572,7 @@ export type Database = {
       entreprises: {
         Row: {
           adresse: string | null
+          afficher_chantiers_planning: boolean
           assujetti_tva: boolean
           assurance_nom: string | null
           assurance_zone: string | null
@@ -617,6 +618,7 @@ export type Database = {
         ComputedFields: never
         Insert: {
           adresse?: string | null
+          afficher_chantiers_planning?: boolean
           assujetti_tva?: boolean
           assurance_nom?: string | null
           assurance_zone?: string | null
@@ -661,6 +663,7 @@ export type Database = {
         }
         Update: {
           adresse?: string | null
+          afficher_chantiers_planning?: boolean
           assujetti_tva?: boolean
           assurance_nom?: string | null
           assurance_zone?: string | null
@@ -1848,6 +1851,7 @@ export type Database = {
             }
             Returns: {
               adresse: string | null
+              afficher_chantiers_planning: boolean
               assujetti_tva: boolean
               assurance_nom: string | null
               assurance_zone: string | null
@@ -1911,6 +1915,7 @@ export type Database = {
             }
             Returns: {
               adresse: string | null
+              afficher_chantiers_planning: boolean
               assujetti_tva: boolean
               assurance_nom: string | null
               assurance_zone: string | null
@@ -1974,6 +1979,7 @@ export type Database = {
         }
         Returns: {
           adresse: string | null
+          afficher_chantiers_planning: boolean
           assujetti_tva: boolean
           assurance_nom: string | null
           assurance_zone: string | null

@@ -311,6 +311,20 @@ export function ReglagesForm({ entreprise }: { entreprise: Tables<"entreprises">
         </div>
       </section>
 
+      <Separator />
+
+      <section className="space-y-4">
+        <h2 className="text-sm font-semibold uppercase tracking-wide text-muted-foreground">Planning</h2>
+        <div className="divide-y divide-border">
+          <Interrupteur
+            name="afficherChantiersPlanning"
+            label="Afficher les chantiers en cours sur le planning"
+            description="Les chantiers assignés à un salarié apparaissent en bandeau au-dessus des rendez-vous, sur les dates concernées (ou en permanence si aucune date n'est renseignée)."
+            defaultChecked={entreprise.afficher_chantiers_planning}
+          />
+        </div>
+      </section>
+
       <Button type="submit" disabled={pending}>
         {pending && <Loader2 className="size-4 animate-spin" />}
         Enregistrer les réglages

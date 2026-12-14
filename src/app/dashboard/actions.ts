@@ -601,6 +601,7 @@ export async function mettreAJourReglages(formData: FormData): Promise<Resultat>
         assurance_nom: String(formData.get("assuranceNom") ?? "").trim() || null,
         assurance_zone: String(formData.get("assuranceZone") ?? "").trim() || null,
         mentions_legales: String(formData.get("mentionsLegales") ?? "").trim() || null,
+        afficher_chantiers_planning: formData.get("afficherChantiersPlanning") === "on",
       })
       .eq("id", entreprise.id);
 

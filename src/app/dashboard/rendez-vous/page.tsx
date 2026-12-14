@@ -1,7 +1,7 @@
 import type { ReactNode } from "react";
 import Link from "next/link";
 import { RdvRow, type RdvAvecRelations } from "@/components/dashboard/rdv-row";
-import { PlanningJour, type RdvPlanning } from "@/components/dashboard/planning-jour";
+import { PlanningJour, type RdvPlanning, type ChantierPlanning } from "@/components/dashboard/planning-jour";
 import { Card } from "@/components/ui/card";
 import { cn, formatDateLongue } from "@/lib/utils";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
@@ -49,6 +49,7 @@ export default async function RendezVousPage({
 
   let liste: RdvAvecRelations[] = [];
   let rdvsPlanning: RdvPlanning[] = [];
+  let chantiersPlanning: ChantierPlanning[] = [];
   const detailsParId: Record<string, ReactNode> = {};
 
   if (onglet === "planning") {
@@ -76,6 +77,22 @@ export default async function RendezVousPage({
       detailsParId[rdv.id] = (
         <RdvRow key={rdv.id} rdv={rdv} salariesEquipe={salariesEquipe ?? []} chantiersEquipe={chantiersEquipe} />
       );
+    }
+
+    if (entreprise.afficher_chantiers_planning) {
+      const { data: chantiersActifs } = await supabase
+        .from("chantiers")
+        .select("id, titre, salarie_id, date_debut_prevue, date_fin_prevue")
+        .eq("entreprise_id", entreprise.id)
+        .eq("statut", "en_cours")
+        .not("salarie_id", "is", null);
+      chantiersPlanning = (chantiersActifs ?? [])
+        .filter((c) => {
+          if (c.date_debut_prevue && c.date_fin_prevue) return dateIso >= c.date_debut_prevue && dateIso <= c.date_fin_prevue;
+          if (c.date_debut_prevue) return dateIso >= c.date_debut_prevue;
+          return true;
+        })
+        .map((c) => ({ id: c.id, titre: c.titre, salarieId: c.salarie_id! }));
     }
   } else {
     if (onglet === "a-venir") {
@@ -130,6 +147,7 @@ export default async function RendezVousPage({
           estAujourdhui={dateIso === dateDuJourParis()}
           salaries={salariesEquipe ?? []}
           rdvs={rdvsPlanning}
+          chantiers={chantiersPlanning}
           details={detailsParId}
         />
       ) : groupes.size === 0 ? (

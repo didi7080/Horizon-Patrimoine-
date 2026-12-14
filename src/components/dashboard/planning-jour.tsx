@@ -29,6 +29,12 @@ export type RdvPlanning = {
   urgence: boolean;
 };
 
+export type ChantierPlanning = {
+  id: string;
+  titre: string;
+  salarieId: string;
+};
+
 type SalarieEquipe = { id: string; nom: string; couleur: string | null };
 
 type Apercu = { id: string; colIdx: number; h: number };
@@ -41,6 +47,7 @@ export function PlanningJour({
   estAujourdhui,
   salaries,
   rdvs: rdvsInitiaux,
+  chantiers = [],
   details,
 }: {
   dateIso: string;
@@ -49,6 +56,7 @@ export function PlanningJour({
   estAujourdhui: boolean;
   salaries: SalarieEquipe[];
   rdvs: RdvPlanning[];
+  chantiers?: ChantierPlanning[];
   details: Record<string, ReactNode>;
 }) {
   const [rdvs, setRdvs] = useState(rdvsInitiaux);
@@ -212,6 +220,29 @@ export function PlanningJour({
                   </div>
                 ))}
               </div>
+
+              {chantiers.length > 0 && (
+                <div className="flex">
+                  <div className="shrink-0 border-b border-r border-border bg-surface" style={{ width: AXE_LARGEUR }} />
+                  {salaries.map((sal) => (
+                    <div key={sal.id} className="flex flex-1 flex-col gap-1 border-b border-r border-border bg-surface p-1">
+                      {chantiers
+                        .filter((c) => c.salarieId === sal.id)
+                        .map((c) => (
+                          <Link
+                            key={c.id}
+                            href={`/dashboard/chantiers/${c.id}`}
+                            className="truncate rounded px-1.5 py-0.5 text-[11px] font-medium text-brand-dark hover:underline"
+                            style={{ backgroundColor: "var(--brand-light)" }}
+                            title={c.titre}
+                          >
+                            🏗 {c.titre}
+                          </Link>
+                        ))}
+                    </div>
+                  ))}
+                </div>
+              )}
 
               <div className="relative" style={{ height: HAUTEUR_GRILLE }}>
                 <div className="absolute left-0 top-0 border-r border-border bg-surface" style={{ width: AXE_LARGEUR, height: HAUTEUR_GRILLE }}>
