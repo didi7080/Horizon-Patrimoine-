@@ -38,9 +38,13 @@ function nombreDecimal(valeur: number): string {
   return String(Math.round(valeur * 1_000_000) / 1_000_000);
 }
 
-/** Catégorie de taxe UBL (UNCL5305) : "Z" pour un taux à 0 %, "S" (taux normal) sinon. */
-function categorieTva(taux: number): string {
-  return taux === 0 ? "Z" : "S";
+/** Catégorie de taxe UBL (UNCL5305, avec son TaxScheme requis) : "Z" pour un taux à 0 %, "S" (taux normal) sinon. */
+function categorieTva(taux: number) {
+  return {
+    "cbc:ID": taux === 0 ? "Z" : "S",
+    "cbc:Percent": nombreDecimal(taux),
+    "cac:TaxScheme": { "cbc:ID": "VAT" },
+  };
 }
 
 type EntrepriseVendeur = Pick<
@@ -88,8 +92,7 @@ export function construireInvoiceUbl(document: DocumentFacture, entreprise: Entr
     "cbc:InvoicedQuantity@unitCode": codeUnite(ligne.unite),
     "cbc:LineExtensionAmount": montant(Math.round(ligne.quantite * ligne.prixUnitaireCents)),
     "cbc:LineExtensionAmount@currencyID": "EUR",
-    "cac:Item": { "cbc:Name": ligne.designation },
-    "cac:ClassifiedTaxCategory": { "cbc:ID": categorieTva(ligne.tauxTva), "cbc:Percent": nombreDecimal(ligne.tauxTva) },
+    "cac:Item": { "cbc:Name": ligne.designation, "cac:ClassifiedTaxCategory": categorieTva(ligne.tauxTva) },
     "cac:Price": { "cbc:PriceAmount": montant(ligne.prixUnitaireCents), "cbc:PriceAmount@currencyID": "EUR" },
   }));
 
@@ -98,7 +101,7 @@ export function construireInvoiceUbl(document: DocumentFacture, entreprise: Entr
     "cbc:TaxableAmount@currencyID": "EUR",
     "cbc:TaxAmount": montant(t.montantTva),
     "cbc:TaxAmount@currencyID": "EUR",
-    "cac:TaxCategory": { "cbc:ID": categorieTva(t.taux), "cbc:Percent": nombreDecimal(t.taux) },
+    "cac:TaxCategory": categorieTva(t.taux),
   }));
 
   return {
