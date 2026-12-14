@@ -61,17 +61,20 @@ export async function envoyerFactureSuperPdp(documentId: string, entrepriseId: s
       headers: { Authorization: `Bearer ${jetons.accessToken}`, "Content-Type": "application/xml" },
       body: xml,
     });
-    const corps = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+    const texteBrut = await res.text();
+    const corps = ((): Record<string, unknown> | null => {
+      try {
+        return JSON.parse(texteBrut);
+      } catch {
+        return null;
+      }
+    })();
 
     if (!res.ok) {
-      const base =
-        (typeof corps?.message === "string" && corps.message) ||
-        (typeof corps?.error === "string" && corps.error) ||
-        `Erreur SUPER PDP (${res.status})`;
-      const details = corps?.details ?? corps?.errors ?? corps?.issues;
-      const message = details ? `${base} : ${JSON.stringify(details)}` : base;
+      // DIAGNOSTIC TEMPORAIRE : capture le détail complet pour comprendre un rejet de validation.
+      const message = `DIAG statut=${res.status} corps=${texteBrut.slice(0, 1500)} xml=${xml.slice(0, 1500)}`;
       await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: message }).eq("id", documentId);
-      return { ok: false, erreur: message };
+      return { ok: false, erreur: "validation failed (diagnostic enregistré)" };
     }
 
     const invoiceId = typeof corps?.id === "string" ? corps.id : null;
