@@ -102,30 +102,32 @@ export function construireInvoiceUbl(document: DocumentFacture, entreprise: Entr
   }));
 
   return {
-    "cbc:ID": document.numero,
-    "cbc:IssueDate": document.date_emission.slice(0, 10),
-    ...(document.date_echeance ? { "cbc:DueDate": document.date_echeance.slice(0, 10) } : {}),
-    "cbc:DocumentCurrencyCode": "EUR",
-    "cbc:InvoiceTypeCode": "380",
-    "cac:AccountingSupplierParty": { "cac:Party": partieVendeur },
-    "cac:AccountingCustomerParty": { "cac:Party": partieAcheteur },
-    "cac:InvoiceLine": lignesUbl,
-    "cac:TaxTotal": [
-      {
-        "cbc:TaxAmount": montant(totaux.totalTVA),
-        "cbc:TaxAmount@currencyID": "EUR",
-        "cac:TaxSubtotal": sousTotauxTva,
+    "ubl:Invoice": {
+      "cbc:ID": document.numero,
+      "cbc:IssueDate": document.date_emission.slice(0, 10),
+      ...(document.date_echeance ? { "cbc:DueDate": document.date_echeance.slice(0, 10) } : {}),
+      "cbc:DocumentCurrencyCode": "EUR",
+      "cbc:InvoiceTypeCode": "380",
+      "cac:AccountingSupplierParty": { "cac:Party": partieVendeur },
+      "cac:AccountingCustomerParty": { "cac:Party": partieAcheteur },
+      "cac:InvoiceLine": lignesUbl,
+      "cac:TaxTotal": [
+        {
+          "cbc:TaxAmount": montant(totaux.totalTVA),
+          "cbc:TaxAmount@currencyID": "EUR",
+          "cac:TaxSubtotal": sousTotauxTva,
+        },
+      ],
+      "cac:LegalMonetaryTotal": {
+        "cbc:LineExtensionAmount": montant(totaux.totalHT),
+        "cbc:LineExtensionAmount@currencyID": "EUR",
+        "cbc:TaxExclusiveAmount": montant(totaux.totalHT),
+        "cbc:TaxExclusiveAmount@currencyID": "EUR",
+        "cbc:TaxInclusiveAmount": montant(totaux.totalTTC),
+        "cbc:TaxInclusiveAmount@currencyID": "EUR",
+        "cbc:PayableAmount": montant(totaux.totalTTC),
+        "cbc:PayableAmount@currencyID": "EUR",
       },
-    ],
-    "cac:LegalMonetaryTotal": {
-      "cbc:LineExtensionAmount": montant(totaux.totalHT),
-      "cbc:LineExtensionAmount@currencyID": "EUR",
-      "cbc:TaxExclusiveAmount": montant(totaux.totalHT),
-      "cbc:TaxExclusiveAmount@currencyID": "EUR",
-      "cbc:TaxInclusiveAmount": montant(totaux.totalTTC),
-      "cbc:TaxInclusiveAmount@currencyID": "EUR",
-      "cbc:PayableAmount": montant(totaux.totalTTC),
-      "cbc:PayableAmount@currencyID": "EUR",
     },
   };
 }

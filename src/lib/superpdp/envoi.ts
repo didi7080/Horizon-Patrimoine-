@@ -50,13 +50,9 @@ export async function envoyerFactureSuperPdp(documentId: string, entrepriseId: s
   try {
     xml = await genererXmlFacture(document, entreprise, client);
   } catch (err) {
-    // DIAGNOSTIC TEMPORAIRE : capture toutes les propriétés de l'erreur (ajv expose souvent le détail ailleurs que .message).
-    const brut =
-      err instanceof Error
-        ? `${err.message} | ${JSON.stringify(Object.getOwnPropertyNames(err).reduce((o, k) => ({ ...o, [k]: (err as never as Record<string, unknown>)[k] }), {}))}`
-        : JSON.stringify(err);
-    await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: brut.slice(0, 2000) }).eq("id", documentId);
-    return { ok: false, erreur: "Erreur de génération (diagnostic enregistré)" };
+    const message = err instanceof Error ? err.message : "Erreur de génération du document.";
+    await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: message }).eq("id", documentId);
+    return { ok: false, erreur: message };
   }
 
   try {
@@ -65,20 +61,17 @@ export async function envoyerFactureSuperPdp(documentId: string, entrepriseId: s
       headers: { Authorization: `Bearer ${jetons.accessToken}`, "Content-Type": "application/xml" },
       body: xml,
     });
-    const texteBrut = await res.text();
-    const corps = ((): Record<string, unknown> | null => {
-      try {
-        return JSON.parse(texteBrut);
-      } catch {
-        return null;
-      }
-    })();
+    const corps = (await res.json().catch(() => null)) as Record<string, unknown> | null;
 
     if (!res.ok) {
-      // DIAGNOSTIC TEMPORAIRE : capture le détail complet pour comprendre un rejet de validation.
-      const message = `DIAG statut=${res.status} corps=${texteBrut.slice(0, 1500)} xml=${xml.slice(0, 1500)}`;
+      const base =
+        (typeof corps?.message === "string" && corps.message) ||
+        (typeof corps?.error === "string" && corps.error) ||
+        `Erreur SUPER PDP (${res.status})`;
+      const details = corps?.details ?? corps?.errors ?? corps?.issues;
+      const message = details ? `${base} : ${JSON.stringify(details)}` : base;
       await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: message }).eq("id", documentId);
-      return { ok: false, erreur: "validation failed (diagnostic enregistré)" };
+      return { ok: false, erreur: message };
     }
 
     const invoiceId = typeof corps?.id === "string" ? corps.id : null;
