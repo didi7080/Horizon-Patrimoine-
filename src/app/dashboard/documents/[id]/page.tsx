@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DocumentEditeur } from "@/components/dashboard/documents/document-editeur";
 import { ChantierLien } from "@/components/dashboard/chantiers/chantier-lien";
+import { EnvoyerFactureSuperPdpButton } from "@/components/dashboard/documents/envoyer-facture-superpdp-button";
 import { lierDocumentChantier } from "@/app/dashboard/chantiers/actions";
 import type { LigneDocument, TypeDocument } from "@/lib/documents/types";
 
@@ -37,6 +38,12 @@ export default async function DocumentPage({ params }: PageProps<"/dashboard/doc
   if (!document) notFound();
   const chantiersEquipe = (chantiersEntreprise ?? []).map((c) => ({ id: c.id, titre: `${c.titre} — ${c.clients?.nom ?? ""}` }));
 
+  let clientSiret: string | null = null;
+  if (document.client_id) {
+    const { data: client } = await admin.from("clients").select("siret").eq("id", document.client_id).maybeSingle();
+    clientSiret = client?.siret ?? null;
+  }
+
   let factureExistanteId: string | null = null;
   if (document.type === "devis") {
     const { data: factureExistante } = await admin
@@ -61,13 +68,18 @@ export default async function DocumentPage({ params }: PageProps<"/dashboard/doc
           </h1>
           <p className="mt-1 text-muted">Client : {document.client_nom}</p>
         </div>
-        {chantiersEquipe.length > 0 && (
-          <ChantierLien
-            chantiers={chantiersEquipe}
-            chantierActuel={document.chantiers}
-            onChange={lierDocumentChantier.bind(null, document.id)}
-          />
-        )}
+        <div className="flex flex-wrap items-center gap-2">
+          {document.type === "facture" && entreprise.superpdp_connecte_le && clientSiret && (
+            <EnvoyerFactureSuperPdpButton documentId={document.id} dejaEnvoyee={document.superpdp_statut === "envoyee"} />
+          )}
+          {chantiersEquipe.length > 0 && (
+            <ChantierLien
+              chantiers={chantiersEquipe}
+              chantierActuel={document.chantiers}
+              onChange={lierDocumentChantier.bind(null, document.id)}
+            />
+          )}
+        </div>
       </div>
 
       <DocumentEditeur
@@ -79,6 +91,7 @@ export default async function DocumentPage({ params }: PageProps<"/dashboard/doc
         clientAdresseInitiale={document.client_adresse}
         clientTelephoneInitial={document.client_telephone}
         clientEmailInitial={document.client_email}
+        clientSiretInitial={clientSiret}
         dateEmission={document.date_emission}
         dateValiditeInitiale={document.date_validite}
         dateEcheanceInitiale={document.date_echeance}

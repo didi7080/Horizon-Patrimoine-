@@ -476,6 +476,9 @@ export type Database = {
           signature_nom: string | null
           signature_user_agent: string | null
           statut: string
+          superpdp_erreur: string | null
+          superpdp_invoice_id: string | null
+          superpdp_statut: string | null
           token: string
           type: string
           updated_at: string
@@ -507,6 +510,9 @@ export type Database = {
           signature_nom?: string | null
           signature_user_agent?: string | null
           statut?: string
+          superpdp_erreur?: string | null
+          superpdp_invoice_id?: string | null
+          superpdp_statut?: string | null
           token?: string
           type: string
           updated_at?: string
@@ -537,6 +543,9 @@ export type Database = {
           signature_nom?: string | null
           signature_user_agent?: string | null
           statut?: string
+          superpdp_erreur?: string | null
+          superpdp_invoice_id?: string | null
+          superpdp_statut?: string | null
           token?: string
           type?: string
           updated_at?: string

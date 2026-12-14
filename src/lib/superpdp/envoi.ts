@@ -1,0 +1,86 @@
+import { createAdminClient } from "@/lib/supabase/admin";
+import { rafraichirJetonSuperPdp } from "@/lib/superpdp/client";
+import { genererXmlFacture } from "@/lib/superpdp/facture";
+
+const BASE_URL = "https://api.superpdp.tech";
+
+type Resultat = { ok: true } | { ok: false; erreur: string };
+
+/** Envoie une facture ArtisanRDV à SUPER PDP (facturation électronique), pour un client professionnel (SIRET renseigné). */
+export async function envoyerFactureSuperPdp(documentId: string, entrepriseId: string): Promise<Resultat> {
+  const admin = createAdminClient();
+  if (!admin) return { ok: false, erreur: "La connexion à la base de données n'est pas configurée." };
+
+  const { data: entreprise } = await admin
+    .from("entreprises")
+    .select("nom, adresse, ville, code_postal, siret, numero_tva, assujetti_tva, superpdp_refresh_token")
+    .eq("id", entrepriseId)
+    .maybeSingle();
+  if (!entreprise?.superpdp_refresh_token) {
+    return { ok: false, erreur: "Connectez d'abord la facturation électronique dans Réglages." };
+  }
+
+  const { data: document } = await admin
+    .from("documents")
+    .select("id, type, numero, date_emission, date_echeance, lignes, client_id")
+    .eq("id", documentId)
+    .eq("entreprise_id", entrepriseId)
+    .maybeSingle();
+  if (!document) return { ok: false, erreur: "Document introuvable." };
+  if (document.type !== "facture") {
+    return { ok: false, erreur: "Seules les factures peuvent être envoyées en facturation électronique." };
+  }
+  if (!document.client_id) return { ok: false, erreur: "Ce document n'est lié à aucune fiche client." };
+
+  const { data: client } = await admin.from("clients").select("nom, adresse, siret").eq("id", document.client_id).maybeSingle();
+  if (!client) return { ok: false, erreur: "Client introuvable." };
+  if (!client.siret) {
+    return {
+      ok: false,
+      erreur: "Ce client n'a pas de SIRET renseigné : la facturation électronique est réservée aux clients professionnels.",
+    };
+  }
+
+  const jetons = await rafraichirJetonSuperPdp(entreprise.superpdp_refresh_token);
+  if (!jetons) return { ok: false, erreur: "La connexion à SUPER PDP a expiré, reconnectez-la dans Réglages." };
+  // Les refresh tokens de SUPER PDP tournent à chaque utilisation : on ré-enregistre immédiatement le nouveau.
+  await admin.from("entreprises").update({ superpdp_refresh_token: jetons.refreshToken }).eq("id", entrepriseId);
+
+  let xml: string;
+  try {
+    xml = await genererXmlFacture(document, entreprise, client);
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Erreur de génération du document.";
+    await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: message }).eq("id", documentId);
+    return { ok: false, erreur: message };
+  }
+
+  try {
+    const res = await fetch(`${BASE_URL}/v1.beta/invoices`, {
+      method: "POST",
+      headers: { Authorization: `Bearer ${jetons.accessToken}`, "Content-Type": "application/xml" },
+      body: xml,
+    });
+    const corps = (await res.json().catch(() => null)) as Record<string, unknown> | null;
+
+    if (!res.ok) {
+      const message =
+        (typeof corps?.message === "string" && corps.message) ||
+        (typeof corps?.error === "string" && corps.error) ||
+        `Erreur SUPER PDP (${res.status}).`;
+      await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: message }).eq("id", documentId);
+      return { ok: false, erreur: message };
+    }
+
+    const invoiceId = typeof corps?.id === "string" ? corps.id : null;
+    await admin
+      .from("documents")
+      .update({ superpdp_statut: "envoyee", superpdp_invoice_id: invoiceId, superpdp_erreur: null })
+      .eq("id", documentId);
+    return { ok: true };
+  } catch (err) {
+    const message = err instanceof Error ? err.message : "Erreur réseau lors de l'envoi.";
+    await admin.from("documents").update({ superpdp_statut: "erreur", superpdp_erreur: message }).eq("id", documentId);
+    return { ok: false, erreur: message };
+  }
+}

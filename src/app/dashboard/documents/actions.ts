@@ -9,6 +9,7 @@ import { resoudreOuCreerClient } from "@/lib/clients/resoudre";
 import { getAnthropic, MODELE_ASSISTANT } from "@/lib/assistant/client";
 import { envoyerRelanceDocument, emailArtisan } from "@/lib/documents/relance";
 import { emailConfigure, envoyerEmail } from "@/lib/email/client";
+import { envoyerFactureSuperPdp } from "@/lib/superpdp/envoi";
 import type { Tables } from "@/lib/types/database";
 
 async function origine(): Promise<string> {
@@ -172,11 +173,19 @@ export async function creerDocument(type: TypeDocument, formData: FormData): Pro
       clientAdresse = String(formData.get("clientAdresse") ?? "").trim() || null;
       clientTelephone = String(formData.get("clientTelephone") ?? "").trim() || null;
       clientEmail = String(formData.get("clientEmail") ?? "").trim() || null;
+      const clientSiret = String(formData.get("clientSiret") ?? "").trim() || null;
 
       // Enregistre automatiquement ce nouveau client dans le fichier clients, pour le retrouver la prochaine fois.
       const { data: nouveauClient, error: erreurClient } = await supabase
         .from("clients")
-        .insert({ entreprise_id: entreprise.id, nom: clientNom, adresse: clientAdresse, telephone: clientTelephone, email: clientEmail })
+        .insert({
+          entreprise_id: entreprise.id,
+          nom: clientNom,
+          adresse: clientAdresse,
+          telephone: clientTelephone,
+          email: clientEmail,
+          siret: clientSiret,
+        })
         .select("id")
         .single();
       if (erreurClient) throw new Error(erreurClient.message);
@@ -219,6 +228,8 @@ export type DonneesDocument = {
   clientAdresse: string;
   clientTelephone: string;
   clientEmail: string;
+  /** Omis (plutôt que vide) pour ne pas toucher le SIRET existant du client — ex. depuis l'assistant IA. */
+  clientSiret?: string;
   dateValidite: string;
   dateEcheance: string;
   datePrestation: string;
@@ -263,6 +274,10 @@ export async function enregistrerLignesDocument(documentId: string, lignesJson: 
           email: clientEmail,
         });
 
+    if (clientId && donnees.clientSiret !== undefined) {
+      await supabase.from("clients").update({ siret: donnees.clientSiret.trim() || null }).eq("id", clientId);
+    }
+
     const { error } = await supabase
       .from("documents")
       .update({
@@ -287,6 +302,13 @@ export async function enregistrerLignesDocument(documentId: string, lignesJson: 
   } catch (err) {
     return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
   }
+}
+
+export async function envoyerFactureElectronique(documentId: string): Promise<Resultat> {
+  const { entreprise } = await getEntrepriseContext();
+  const resultat = await envoyerFactureSuperPdp(documentId, entreprise.id);
+  if (resultat.ok) revalidatePath(`/dashboard/documents/${documentId}`);
+  return resultat;
 }
 
 const STATUTS_VALIDES = new Set(["brouillon", "envoye", "accepte", "refuse", "envoyee", "payee"]);

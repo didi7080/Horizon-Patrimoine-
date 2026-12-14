@@ -92,6 +92,10 @@ export function DocumentFormDialog({ type, clients }: { type: TypeDocument; clie
                   <Label htmlFor={`${type}-client-email`}>E-mail</Label>
                   <Input id={`${type}-client-email`} name="clientEmail" type="email" />
                 </div>
+                <div className="space-y-1.5">
+                  <Label htmlFor={`${type}-client-siret`}>SIRET (si professionnel)</Label>
+                  <Input id={`${type}-client-siret`} name="clientSiret" />
+                </div>
               </div>
               {clients.length > 0 && (
                 <p className="text-xs text-muted">Ce nouveau client sera automatiquement ajouté à votre fichier clients.</p>

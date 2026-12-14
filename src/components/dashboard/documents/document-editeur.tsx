@@ -77,6 +77,7 @@ export function DocumentEditeur({
   clientAdresseInitiale,
   clientTelephoneInitial,
   clientEmailInitial,
+  clientSiretInitial,
   dateEmission,
   dateValiditeInitiale,
   dateEcheanceInitiale,
@@ -98,6 +99,7 @@ export function DocumentEditeur({
   clientAdresseInitiale: string | null;
   clientTelephoneInitial: string | null;
   clientEmailInitial: string | null;
+  clientSiretInitial: string | null;
   dateEmission: string;
   dateValiditeInitiale: string | null;
   dateEcheanceInitiale: string | null;
@@ -117,6 +119,7 @@ export function DocumentEditeur({
   const [clientAdresse, setClientAdresse] = useState(clientAdresseInitiale ?? "");
   const [clientTelephone, setClientTelephone] = useState(clientTelephoneInitial ?? "");
   const [clientEmail, setClientEmail] = useState(clientEmailInitial ?? "");
+  const [clientSiret, setClientSiret] = useState(clientSiretInitial ?? "");
   const [dateValidite, setDateValidite] = useState(dateValiditeInitiale ?? "");
   const [delaiPaiement, setDelaiPaiement] = useState(() => delaiInitial(dateEmission, dateEcheanceInitiale ?? ""));
   const [dateEcheance, setDateEcheance] = useState(
@@ -240,6 +243,7 @@ export function DocumentEditeur({
         clientAdresse,
         clientTelephone,
         clientEmail,
+        clientSiret,
         dateValidite,
         dateEcheance,
         datePrestation,
@@ -441,6 +445,11 @@ export function DocumentEditeur({
           <div className="space-y-1.5">
             <Label htmlFor="client-email">E-mail</Label>
             <Input id="client-email" type="email" value={clientEmail} onChange={(e) => setClientEmail(e.target.value)} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="client-siret">SIRET (client professionnel)</Label>
+            <Input id="client-siret" value={clientSiret} onChange={(e) => setClientSiret(e.target.value)} />
+            <p className="text-xs text-muted">Nécessaire pour envoyer cette facture en facturation électronique.</p>
           </div>
         </div>
       </Card>
