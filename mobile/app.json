@@ -14,12 +14,13 @@
       "supportsTablet": false,
       "infoPlist": {
         "NSCameraUsageDescription": "Pour ajouter une photo à un compte-rendu de chantier ou un justificatif de dépense.",
-        "NSPhotoLibraryUsageDescription": "Pour joindre une photo depuis votre pellicule à un compte-rendu de chantier ou un justificatif de dépense."
+        "NSPhotoLibraryUsageDescription": "Pour joindre une photo depuis votre pellicule à un compte-rendu de chantier ou un justificatif de dépense.",
+        "NSLocationWhenInUseUsageDescription": "Pour horodater et géolocaliser les photos de chantier et d'intervention."
       }
     },
     "android": {
       "package": "com.artisanrdv.app",
-      "permissions": ["CAMERA"],
+      "permissions": ["CAMERA", "ACCESS_FINE_LOCATION", "ACCESS_COARSE_LOCATION"],
       "adaptiveIcon": {
         "backgroundColor": "#1d6f5c",
         "foregroundImage": "./assets/images/android-icon-foreground.png"

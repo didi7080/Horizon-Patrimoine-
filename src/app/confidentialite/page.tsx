@@ -7,7 +7,7 @@ export const metadata: Metadata = { title: "Confidentialité — ArtisanRDV" };
 
 export default function ConfidentialitePage() {
   return (
-    <PageLegale titre="Politique de confidentialité" maj="8 novembre 2026">
+    <PageLegale titre="Politique de confidentialité" maj="15 décembre 2026">
       <AvertissementModele>
         L’adresse de l’éditeur et son régime de TVA doivent encore être complétés sur la page des
         mentions légales — à faire valider par un professionnel du droit avant un usage commercial
@@ -43,6 +43,22 @@ export default function ConfidentialitePage() {
           carte bancaire.
         </li>
         <li>
+          <strong>Facturation électronique</strong> : si l’artisan active cette option, le contenu
+          de ses factures (numéro, montants, informations client) est transmis à SUPER PDP,
+          plateforme de dématérialisation partenaire agréée par l’administration fiscale.
+        </li>
+        <li>
+          <strong>Photos et géolocalisation</strong> : les photos ajoutées à un compte-rendu de
+          chantier, une intervention, un justificatif de dépense, un devis ou une facture sont
+          horodatées et, si l’utilisateur autorise la localisation sur son appareil, associées aux
+          coordonnées GPS du lieu de la prise de vue.
+        </li>
+        <li>
+          <strong>Notifications</strong> : pour envoyer des notifications (nouveau rendez-vous,
+          assignation de chantier…), un identifiant d’appareil est transmis au service de
+          notification du navigateur ou, pour l’application mobile, à Expo.
+        </li>
+        <li>
           <strong>Cookies</strong> : uniquement des cookies strictement nécessaires au
           fonctionnement du service (maintien de la session de connexion, protection anti-robot
           Cloudflare Turnstile). Aucun cookie publicitaire ou de mesure d’audience tiers n’est
@@ -66,7 +82,9 @@ export default function ConfidentialitePage() {
         hébergées à Paris, France), Vercel (hébergement de l’application), Resend (envoi des
         e-mails transactionnels), Stripe (paiement et facturation), Cloudflare (protection
         anti-robot Turnstile), Google (synchronisation d’agenda, uniquement si l’artisan l’active),
-        et Anthropic (assistant IA).
+        Anthropic (assistant IA), SUPER PDP (facturation électronique, uniquement si l’artisan
+        l’active), Sentry (journalisation technique des erreurs) et Expo (notifications push de
+        l’application mobile).
       </p>
 
       <h2>Durée de conservation</h2>

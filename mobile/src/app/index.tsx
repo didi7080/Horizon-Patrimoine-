@@ -113,6 +113,7 @@ export default function Accueil() {
         )}
         allowsBackForwardNavigationGestures
         pullToRefreshEnabled
+        geolocationEnabled
       />
     </SafeAreaView>
   );
