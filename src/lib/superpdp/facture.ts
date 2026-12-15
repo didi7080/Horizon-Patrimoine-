@@ -28,6 +28,11 @@ function codeUnite(unite: string): string {
   return CODES_UNITE[unite.trim().toLowerCase()] ?? "C62";
 }
 
+/** Dérive le SIREN (9 chiffres) d'un SIRET (14 chiffres = SIREN + NIC à 5 chiffres), pour l'adressage Peppol France (schéma 0225). */
+function siren(siret: string): string {
+  return siret.replace(/\s/g, "").slice(0, 9);
+}
+
 /** Formate un montant en centimes vers une chaîne décimale à 2 décimales (format attendu par le schéma UBL). */
 function montant(cents: number): string {
   return (cents / 100).toFixed(2);
@@ -60,8 +65,8 @@ export function construireInvoiceUbl(document: DocumentFacture, entreprise: Entr
   const totaux = calculerTotaux(lignes);
 
   const partieVendeur: Record<string, unknown> = {
-    "cbc:EndpointID": entreprise.siret ?? "",
-    "cbc:EndpointID@schemeID": "0009",
+    "cbc:EndpointID": entreprise.siret ? siren(entreprise.siret) : "",
+    "cbc:EndpointID@schemeID": "0225",
     "cac:PartyLegalEntity": {
       "cbc:RegistrationName": entreprise.nom,
       ...(entreprise.siret ? { "cbc:CompanyID": entreprise.siret } : {}),
@@ -78,8 +83,8 @@ export function construireInvoiceUbl(document: DocumentFacture, entreprise: Entr
   }
 
   const partieAcheteur: Record<string, unknown> = {
-    "cbc:EndpointID": client.siret ?? "",
-    "cbc:EndpointID@schemeID": "0009",
+    "cbc:EndpointID": client.siret ? siren(client.siret) : "",
+    "cbc:EndpointID@schemeID": "0225",
     "cac:PartyLegalEntity": {
       "cbc:RegistrationName": client.nom,
       ...(client.siret ? { "cbc:CompanyID": client.siret } : {}),
