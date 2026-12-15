@@ -6,6 +6,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { envoyerEmail } from "@/lib/email/client";
 import { slugify } from "@/lib/utils";
+import { adresseIp, limiteAtteinte } from "@/lib/rate-limit";
 
 export type EtatFormulaire = { error?: string } | null;
 
@@ -81,6 +82,11 @@ export async function inscriptionAction(
   }
   if (!nomEntreprise) {
     return { error: "Le nom de votre entreprise est requis." };
+  }
+
+  const ip = await adresseIp();
+  if (await limiteAtteinte(`inscription:${ip}`)) {
+    return { error: "Trop de tentatives depuis votre connexion. Réessayez dans quelques minutes." };
   }
 
   const supabase = await createClient();
