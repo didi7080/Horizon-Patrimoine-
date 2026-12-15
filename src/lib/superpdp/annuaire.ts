@@ -9,14 +9,16 @@ export type ResultatAnnuaire = { ok: true } | { ok: false; erreur: string };
  * 2026-2027, distinct du réseau Peppol) via l'API SUPER PDP, avec le token OAuth déjà obtenu lors de la
  * connexion. Reconstruit à partir du client PHP non officiel bluerocktel/SuperPDP-PHP-Api-Client
  * (POST /v1.beta/directory_entries) faute de documentation publique de SUPER PDP elle-même : un premier essai
- * avec "peppol" a été rejeté par l'API ("Utiliser le PPF pour créer les lignes d'annuaires"), d'où le "ppf" ici.
+ * avec "peppol" a été rejeté ("Utiliser le PPF..."), puis un essai avec le préfixe de schéma Peppol "0225:"
+ * a été rejeté aussi ("contient des caractères invalides") — le préfixe est propre à l'adressage Peppol,
+ * l'annuaire PPF attend directement le SIREN brut.
  */
 export async function creerLigneAnnuaire(accessToken: string, siret: string): Promise<ResultatAnnuaire> {
   try {
     const res = await fetch(`${BASE_URL}/v1.beta/directory_entries`, {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ directory: "ppf", identifier: `0225:${siren(siret)}` }),
+      body: JSON.stringify({ directory: "ppf", identifier: siren(siret) }),
     });
     if (res.ok) return { ok: true };
 
