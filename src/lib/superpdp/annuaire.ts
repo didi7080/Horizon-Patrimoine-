@@ -5,17 +5,18 @@ const BASE_URL = "https://api.superpdp.tech";
 export type ResultatAnnuaire = { ok: true } | { ok: false; erreur: string };
 
 /**
- * Inscrit l'entreprise à l'annuaire Peppol (schéma 0225, le même déjà utilisé pour l'adressage des factures)
- * via l'API SUPER PDP, avec le token OAuth déjà obtenu lors de la connexion. Reconstruit à partir du client
- * PHP non officiel bluerocktel/SuperPDP-PHP-Api-Client (POST /v1.beta/directory_entries) faute de documentation
- * publique de SUPER PDP elle-même : à surveiller si le comportement observé diverge.
+ * Inscrit l'entreprise à l'annuaire PPF (Portail Public de Facturation — l'annuaire national de la réforme
+ * 2026-2027, distinct du réseau Peppol) via l'API SUPER PDP, avec le token OAuth déjà obtenu lors de la
+ * connexion. Reconstruit à partir du client PHP non officiel bluerocktel/SuperPDP-PHP-Api-Client
+ * (POST /v1.beta/directory_entries) faute de documentation publique de SUPER PDP elle-même : un premier essai
+ * avec "peppol" a été rejeté par l'API ("Utiliser le PPF pour créer les lignes d'annuaires"), d'où le "ppf" ici.
  */
 export async function creerLigneAnnuaire(accessToken: string, siret: string): Promise<ResultatAnnuaire> {
   try {
     const res = await fetch(`${BASE_URL}/v1.beta/directory_entries`, {
       method: "POST",
       headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
-      body: JSON.stringify({ directory: "peppol", identifier: `0225:${siren(siret)}` }),
+      body: JSON.stringify({ directory: "ppf", identifier: `0225:${siren(siret)}` }),
     });
     if (res.ok) return { ok: true };
 
