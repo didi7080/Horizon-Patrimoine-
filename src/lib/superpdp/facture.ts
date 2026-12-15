@@ -69,7 +69,7 @@ export function construireInvoiceUbl(document: DocumentFacture, entreprise: Entr
     "cbc:EndpointID@schemeID": "0225",
     "cac:PartyLegalEntity": {
       "cbc:RegistrationName": entreprise.nom,
-      ...(entreprise.siret ? { "cbc:CompanyID": entreprise.siret } : {}),
+      ...(entreprise.siret ? { "cbc:CompanyID": siren(entreprise.siret) } : {}),
     },
     "cac:PostalAddress": {
       "cbc:StreetName": entreprise.adresse ?? "",
@@ -87,7 +87,7 @@ export function construireInvoiceUbl(document: DocumentFacture, entreprise: Entr
     "cbc:EndpointID@schemeID": "0225",
     "cac:PartyLegalEntity": {
       "cbc:RegistrationName": client.nom,
-      ...(client.siret ? { "cbc:CompanyID": client.siret } : {}),
+      ...(client.siret ? { "cbc:CompanyID": siren(client.siret) } : {}),
     },
     "cac:PostalAddress": {
       "cbc:StreetName": client.adresse ?? "",
