@@ -65,7 +65,7 @@ const ETAPES_CLIENT = [
 const ETAPES_ARTISAN = [
   { titre: "Créez votre page", description: "Prestations, tarifs, équipe et horaires en quelques clics." },
   { titre: "Recevez des demandes", description: "Vos clients réservent directement, ou demandent, selon vos règles." },
-  { titre: "Gérez votre agenda", description: "Une vue claire de la journée, sur ordinateur comme sur mobile." },
+  { titre: "Pilotez votre activité", description: "Agenda, devis, factures électroniques, chantiers, équipe et dépenses, au même endroit." },
 ];
 
 export default function HomePage() {
@@ -82,12 +82,13 @@ export default function HomePage() {
                 Le Doctolib des artisans
               </Badge>
               <h1 className="text-4xl font-semibold tracking-tight text-foreground sm:text-5xl">
-                La prise de rendez-vous en ligne,{" "}
-                <span className="text-brand">enfin simple pour les artisans</span>
+                La prise de rendez-vous et la gestion de votre entreprise,{" "}
+                <span className="text-brand">enfin réunies pour les artisans</span>
               </h1>
               <p className="mx-auto mt-5 max-w-xl text-lg text-muted">
-                Plombiers, électriciens, chauffagistes… donnez à vos clients une vraie page de
-                réservation en ligne, et à votre équipe un agenda qui ne se trompe jamais.
+                Plombiers, électriciens, chauffagistes… une page de réservation en ligne pour vos
+                clients, et un outil complet pour piloter votre activité : devis, factures,
+                chantiers, équipe et dépenses, au même endroit.
               </p>
             </div>
 
@@ -136,7 +137,7 @@ export default function HomePage() {
                 Pour votre entreprise
               </h2>
               <p className="mt-2 text-2xl font-semibold text-foreground">
-                Un agenda professionnel, sans effort
+                Toute votre entreprise, pilotée sans effort
               </p>
               <ol className="mt-8 space-y-6">
                 {ETAPES_ARTISAN.map((etape, i) => (

@@ -9,9 +9,9 @@ const geistSans = Geist({
 });
 
 export const metadata: Metadata = {
-  title: "ArtisanRDV — La prise de rendez-vous en ligne pour les artisans",
+  title: "ArtisanRDV — Rendez-vous et gestion d'entreprise pour les artisans",
   description:
-    "ArtisanRDV donne à chaque artisan une page de réservation en ligne professionnelle : agenda partagé, rappels automatiques, avis clients et paiement d'acompte. Le Doctolib des artisans.",
+    "ArtisanRDV réunit la prise de rendez-vous en ligne et la gestion de votre entreprise : devis, factures électroniques, chantiers, équipe et dépenses. Le Doctolib des artisans.",
   appleWebApp: {
     capable: true,
     statusBarStyle: "default",
