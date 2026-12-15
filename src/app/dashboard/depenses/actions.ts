@@ -6,6 +6,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { fichierSur, TYPES_JUSTIFICATIF } from "@/lib/upload-securise";
 import { getAnthropic, MODELE_ASSISTANT } from "@/lib/assistant/client";
 import { CATEGORIES_DEPENSE } from "@/lib/depenses/types";
+import { envoyerDepenseAuComptable } from "@/lib/depenses/envoi-email";
 
 const BUCKET_JUSTIFICATIFS = "depenses-justificatifs";
 
@@ -127,18 +128,27 @@ export async function creerDepense(formData: FormData): Promise<Resultat> {
     // Un salarié soumet une dépense à faire valider ; le propriétaire/l'administrateur
     // l'enregistre directement comme avant (il n'a pas à se valider lui-même).
     const statut = role === "salarie" ? "en_attente" : "validee";
+    const description = String(formData.get("description") ?? "").trim() || null;
+    const montantCents = Math.round(montantEuros * 100);
 
     const { error } = await client.from("depenses").insert({
       entreprise_id: entreprise.id,
       date,
       categorie,
-      description: String(formData.get("description") ?? "").trim() || null,
-      montant_cents: Math.round(montantEuros * 100),
+      description,
+      montant_cents: montantCents,
       created_by: userId,
       justificatif_path: justificatifPath,
       statut,
     });
     if (error) throw new Error(error.message);
+    if (statut === "validee") {
+      await envoyerDepenseAuComptable(
+        client,
+        { nom: entreprise.nom, emailComptable: entreprise.email_comptable },
+        { date, categorie, description, montant_cents: montantCents, justificatif_path: justificatifPath },
+      );
+    }
     revalidatePath("/dashboard/depenses");
     return { ok: true };
   } catch (err) {
@@ -165,12 +175,18 @@ export async function validerDepense(id: string): Promise<Resultat> {
   const { entreprise, role } = await getEntrepriseContext();
   try {
     if (role === "salarie") throw new Error("Seul le gérant peut valider une dépense.");
-    const { error } = await admin()
+    const client = admin();
+    const { data: depense, error } = await client
       .from("depenses")
       .update({ statut: "validee" })
       .eq("id", id)
-      .eq("entreprise_id", entreprise.id);
+      .eq("entreprise_id", entreprise.id)
+      .select("date, categorie, description, montant_cents, justificatif_path")
+      .maybeSingle();
     if (error) throw new Error(error.message);
+    if (depense) {
+      await envoyerDepenseAuComptable(client, { nom: entreprise.nom, emailComptable: entreprise.email_comptable }, depense);
+    }
     revalidatePath("/dashboard/depenses");
     return { ok: true };
   } catch (err) {

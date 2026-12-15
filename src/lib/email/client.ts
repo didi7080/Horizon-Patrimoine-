@@ -10,6 +10,7 @@ export async function envoyerEmail(options: {
   text: string;
   replyTo?: string | null;
   cc?: string | null;
+  attachments?: { filename: string; contentBase64: string }[];
 }): Promise<{ ok: true } | { ok: false; erreur: string }> {
   if (!emailConfigure()) return { ok: false, erreur: "L'envoi d'e-mails n'est pas configuré sur cette instance." };
   try {
@@ -26,6 +27,9 @@ export async function envoyerEmail(options: {
         text: options.text,
         ...(options.replyTo ? { reply_to: options.replyTo } : {}),
         ...(options.cc ? { cc: [options.cc] } : {}),
+        ...(options.attachments?.length
+          ? { attachments: options.attachments.map((a) => ({ filename: a.filename, content: a.contentBase64 })) }
+          : {}),
       }),
     });
     if (!res.ok) {
