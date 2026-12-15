@@ -50,6 +50,18 @@ export default async function DocumentsPage() {
         </Button>
       </div>
 
+      {!entreprise.superpdp_connecte_le && (
+        <div className="rounded-lg border border-brand/30 bg-brand/5 px-4 py-3 text-sm">
+          <p className="text-foreground">
+            <span className="font-medium">Facturation électronique :</span> obligatoire progressivement d’ici 2027. Activez-la
+            gratuitement en quelques minutes pour envoyer vos factures automatiquement, conformes, depuis ArtisanRDV.
+          </p>
+          <Link href="/dashboard/reglages#facturation-electronique" className="mt-1 inline-block font-medium text-brand underline">
+            Activer dans Réglages →
+          </Link>
+        </div>
+      )}
+
       <section className="space-y-3">
         <div className="flex items-center justify-between">
           <h2 className="font-medium text-foreground">Devis</h2>

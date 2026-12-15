@@ -107,7 +107,7 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/dashboa
         <NotificationsPush />
       </Card>
 
-      <Card className="space-y-2 p-5">
+      <Card id="facturation-electronique" className="space-y-2 p-5 scroll-mt-20">
         <p className="text-sm font-medium text-foreground">Facturation électronique</p>
         <p className="text-sm text-muted">
           Une fois connecté, vos factures adressées à des clients professionnels (avec un SIRET renseigné sur leur
