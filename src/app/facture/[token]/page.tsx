@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { calculerTotaux, type LigneDocument } from "@/lib/documents/types";
 import { formatPrix, formatDateCourte } from "@/lib/utils";
 
@@ -39,12 +40,26 @@ export default async function FactureTokenPage({ params }: PageProps<"/facture/[
   const { data } = await supabase.rpc("facture_par_token", { p_token: token });
   const facture = data as FacturePublique | null;
 
+  const photos: string[] = [];
+  const admin = createAdminClient();
+  if (facture && admin) {
+    const { data: photosBrutes } = await admin
+      .from("photos_document")
+      .select("chemin_stockage")
+      .eq("document_id", facture.id)
+      .order("created_at");
+    for (const photo of photosBrutes ?? []) {
+      const { data: signee } = await admin.storage.from("photos-documents").createSignedUrl(photo.chemin_stockage, 3600);
+      if (signee?.signedUrl) photos.push(signee.signedUrl);
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1 bg-surface py-10">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          {facture ? <ContenuFacture facture={facture} /> : <FactureIntrouvable />}
+          {facture ? <ContenuFacture facture={facture} photos={photos} /> : <FactureIntrouvable />}
         </div>
       </main>
       <SiteFooter />
@@ -61,7 +76,7 @@ function FactureIntrouvable() {
   );
 }
 
-function ContenuFacture({ facture }: { facture: FacturePublique }) {
+function ContenuFacture({ facture, photos }: { facture: FacturePublique; photos: string[] }) {
   const lignes = facture.lignes ?? [];
   const totaux = calculerTotaux(lignes);
   const adresseComplete = [facture.entreprise_adresse, [facture.entreprise_code_postal, facture.entreprise_ville].filter(Boolean).join(" ")]
@@ -139,6 +154,18 @@ function ContenuFacture({ facture }: { facture: FacturePublique }) {
         <div>
           <p className="font-medium text-foreground">Conditions particulières</p>
           <p className="whitespace-pre-line text-muted">{facture.notes}</p>
+        </div>
+      )}
+
+      {photos.length > 0 && (
+        <div>
+          <p className="font-medium text-foreground">Photos</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {photos.map((url, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} src={url} alt="" className="h-24 w-24 rounded-md border border-border object-cover" />
+            ))}
+          </div>
         </div>
       )}
 

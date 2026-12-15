@@ -213,6 +213,10 @@ export async function ajouterPhotoIntervention(
     const fichier = formData.get("photo");
     if (!(fichier instanceof File) || fichier.size === 0) throw new Error("Aucune photo fournie.");
     if (fichier.size > 8 * 1024 * 1024) throw new Error("La photo est trop volumineuse (8 Mo maximum).");
+    const latitudeBrute = formData.get("latitude");
+    const longitudeBrute = formData.get("longitude");
+    const latitude = typeof latitudeBrute === "string" && latitudeBrute ? Number(latitudeBrute) : null;
+    const longitude = typeof longitudeBrute === "string" && longitudeBrute ? Number(longitudeBrute) : null;
 
     const admin = createAdminClient();
     if (!admin) throw new Error("La connexion à la base de données n'est pas configurée.");
@@ -234,6 +238,8 @@ export async function ajouterPhotoIntervention(
       type,
       chemin_stockage: chemin,
       created_by: userId,
+      latitude,
+      longitude,
     });
     if (error) throw new Error(error.message);
 

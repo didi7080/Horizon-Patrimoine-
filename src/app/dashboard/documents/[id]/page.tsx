@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { DocumentEditeur } from "@/components/dashboard/documents/document-editeur";
 import { ChantierLien } from "@/components/dashboard/chantiers/chantier-lien";
 import { EnvoyerFactureSuperPdpButton } from "@/components/dashboard/documents/envoyer-facture-superpdp-button";
+import { PhotosDocument, type PhotoDocumentAffichee } from "@/components/dashboard/documents/photos-document";
 import { lierDocumentChantier } from "@/app/dashboard/chantiers/actions";
 import type { LigneDocument, TypeDocument } from "@/lib/documents/types";
 
@@ -54,6 +55,18 @@ export default async function DocumentPage({ params }: PageProps<"/dashboard/doc
       .eq("type", "facture")
       .maybeSingle();
     factureExistanteId = factureExistante?.id ?? null;
+  }
+
+  // Photos du document : bucket privé, toujours via le client admin (signed URL).
+  const { data: photosBrutes } = await admin
+    .from("photos_document")
+    .select("id, chemin_stockage")
+    .eq("document_id", document.id)
+    .order("created_at");
+  const photosDocument: PhotoDocumentAffichee[] = [];
+  for (const photo of photosBrutes ?? []) {
+    const { data } = await admin.storage.from("photos-documents").createSignedUrl(photo.chemin_stockage, 300);
+    if (data?.signedUrl) photosDocument.push({ id: photo.id, url: data.signedUrl });
   }
 
   return (
@@ -117,6 +130,8 @@ export default async function DocumentPage({ params }: PageProps<"/dashboard/doc
         signatureNom={document.signature_nom}
         signatureDate={document.signature_date}
       />
+
+      <PhotosDocument documentId={document.id} photosInitiales={photosDocument} />
     </div>
   );
 }

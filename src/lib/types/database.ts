@@ -1246,6 +1246,8 @@ export type Database = {
           created_by: string | null
           entreprise_id: string
           id: string
+          latitude: number | null
+          longitude: number | null
         }
         ComputedFields: never
         Insert: {
@@ -1255,6 +1257,8 @@ export type Database = {
           created_by?: string | null
           entreprise_id: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
         }
         Update: {
           chemin_stockage?: string
@@ -1263,6 +1267,8 @@ export type Database = {
           created_by?: string | null
           entreprise_id?: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
         }
         Relationships: [
           {
@@ -1281,6 +1287,55 @@ export type Database = {
           },
         ]
       }
+      photos_document: {
+        Row: {
+          chemin_stockage: string
+          created_at: string
+          created_by: string | null
+          document_id: string
+          entreprise_id: string
+          id: string
+          latitude: number | null
+          longitude: number | null
+        }
+        ComputedFields: never
+        Insert: {
+          chemin_stockage: string
+          created_at?: string
+          created_by?: string | null
+          document_id: string
+          entreprise_id: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+        }
+        Update: {
+          chemin_stockage?: string
+          created_at?: string
+          created_by?: string | null
+          document_id?: string
+          entreprise_id?: string
+          id?: string
+          latitude?: number | null
+          longitude?: number | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "photos_document_document_id_fkey"
+            columns: ["document_id"]
+            isOneToOne: false
+            referencedRelation: "documents"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "photos_document_entreprise_id_fkey"
+            columns: ["entreprise_id"]
+            isOneToOne: false
+            referencedRelation: "entreprises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       photos_intervention: {
         Row: {
           chemin_stockage: string
@@ -1288,6 +1343,8 @@ export type Database = {
           created_by: string | null
           entreprise_id: string
           id: string
+          latitude: number | null
+          longitude: number | null
           rendez_vous_id: string
           type: string
         }
@@ -1298,6 +1355,8 @@ export type Database = {
           created_by?: string | null
           entreprise_id: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           rendez_vous_id: string
           type?: string
         }
@@ -1307,6 +1366,8 @@ export type Database = {
           created_by?: string | null
           entreprise_id?: string
           id?: string
+          latitude?: number | null
+          longitude?: number | null
           rendez_vous_id?: string
           type?: string
         }

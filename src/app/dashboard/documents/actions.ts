@@ -11,7 +11,10 @@ import { envoyerRelanceDocument, emailArtisan } from "@/lib/documents/relance";
 import { emailConfigure, envoyerEmail } from "@/lib/email/client";
 import { envoyerFactureSuperPdp, type Resultat as ResultatSuperPdp } from "@/lib/superpdp/envoi";
 import { envoyerFactureParEmail } from "@/lib/documents/envoi-facture-email";
+import { fichierSur, TYPES_IMAGE } from "@/lib/upload-securise";
 import type { Tables } from "@/lib/types/database";
+
+const BUCKET_PHOTOS_DOCUMENT = "photos-documents";
 
 async function origine(): Promise<string> {
   const site = process.env.NEXT_PUBLIC_SITE_URL;
@@ -603,6 +606,74 @@ export async function supprimerLigneBibliotheque(id: string): Promise<Resultat> 
     const { error } = await admin().from("lignes_bibliotheque").delete().eq("id", id).eq("entreprise_id", entreprise.id);
     if (error) throw new Error(error.message);
     revalidatePath("/dashboard/documents/bibliotheque");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
+const MAX_PHOTOS_DOCUMENT = 8;
+
+/** `formData` : "photos" (fichiers image, déjà tamponnées date/heure/GPS côté client) + "latitudes"/"longitudes" en parallèle. */
+export async function ajouterPhotosDocument(documentId: string, formData: FormData): Promise<Resultat> {
+  const { entreprise, userId } = await getEntrepriseContext();
+  try {
+    const client = admin();
+    const { data: document } = await client
+      .from("documents")
+      .select("id")
+      .eq("id", documentId)
+      .eq("entreprise_id", entreprise.id)
+      .maybeSingle();
+    if (!document) throw new Error("Document introuvable.");
+
+    const fichiers = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
+    const latitudes = formData.getAll("latitudes").map((v) => (v ? Number(v) : null));
+    const longitudes = formData.getAll("longitudes").map((v) => (v ? Number(v) : null));
+
+    for (const [index, fichier] of fichiers.slice(0, MAX_PHOTOS_DOCUMENT).entries()) {
+      if (fichier.size > 8 * 1024 * 1024) continue;
+      const info = fichierSur(fichier.name, TYPES_IMAGE);
+      if (!info) continue;
+      const chemin = `${entreprise.id}/${documentId}/${crypto.randomUUID()}.${info.extension}`;
+      const { error: erreurUpload } = await client.storage
+        .from(BUCKET_PHOTOS_DOCUMENT)
+        .upload(chemin, fichier, { contentType: info.contentType });
+      if (erreurUpload) continue;
+      await client.from("photos_document").insert({
+        entreprise_id: entreprise.id,
+        document_id: documentId,
+        chemin_stockage: chemin,
+        created_by: userId,
+        latitude: latitudes[index] ?? null,
+        longitude: longitudes[index] ?? null,
+      });
+    }
+
+    revalidatePath(`/dashboard/documents/${documentId}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
+export async function supprimerPhotoDocument(photoId: string, documentId: string): Promise<Resultat> {
+  const { entreprise } = await getEntrepriseContext();
+  try {
+    const client = admin();
+    const { data: photo } = await client
+      .from("photos_document")
+      .select("chemin_stockage")
+      .eq("id", photoId)
+      .eq("entreprise_id", entreprise.id)
+      .maybeSingle();
+    if (!photo) throw new Error("Photo introuvable.");
+
+    const { error } = await client.from("photos_document").delete().eq("id", photoId).eq("entreprise_id", entreprise.id);
+    if (error) throw new Error(error.message);
+
+    await client.storage.from(BUCKET_PHOTOS_DOCUMENT).remove([photo.chemin_stockage]);
+    revalidatePath(`/dashboard/documents/${documentId}`);
     return { ok: true };
   } catch (err) {
     return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };

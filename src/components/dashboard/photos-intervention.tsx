@@ -5,6 +5,7 @@ import { Camera, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useHorsConnexion } from "@/lib/hooks/hors-connexion";
+import { obtenirPosition, tamponnerPhoto } from "@/lib/photos/tampon";
 import {
   ajouterPhotoIntervention,
   supprimerPhotoIntervention,
@@ -43,10 +44,16 @@ export function PhotosIntervention({
     }
   }
 
-  function envoyerPhoto(type: "avant" | "apres", fichier: File) {
-    const formData = new FormData();
-    formData.set("photo", fichier);
+  function envoyerPhoto(type: "avant" | "apres", fichierOriginal: File) {
     startTransition(async () => {
+      const coords = await obtenirPosition();
+      const fichier = await tamponnerPhoto(fichierOriginal, coords);
+      const formData = new FormData();
+      formData.set("photo", fichier);
+      if (coords) {
+        formData.set("latitude", String(coords.latitude));
+        formData.set("longitude", String(coords.longitude));
+      }
       const resultat = await ajouterPhotoIntervention(rdvId, type, formData);
       if (!resultat.ok) {
         toast.error(resultat.erreur);

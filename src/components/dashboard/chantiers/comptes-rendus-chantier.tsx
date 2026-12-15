@@ -11,9 +11,12 @@ import {
   supprimerCompteRendu,
 } from "@/app/dashboard/chantiers/actions";
 import { formatDateCourte, formatHeure } from "@/lib/utils";
+import { obtenirPosition, tamponnerPhoto } from "@/lib/photos/tampon";
 import type { Tables } from "@/lib/types/database";
 
 const MAX_PHOTOS = 5;
+
+type PhotoAjoutee = { fichier: File; latitude: number | null; longitude: number | null };
 
 type CompteRenduAvecPhotos = Tables<"comptes_rendus_chantier"> & { photos: string[] };
 
@@ -25,16 +28,27 @@ export function ComptesRendusChantier({
   comptesRendus: CompteRenduAvecPhotos[];
 }) {
   const [brouillon, setBrouillon] = useState("");
-  const [photos, setPhotos] = useState<File[]>([]);
+  const [photos, setPhotos] = useState<PhotoAjoutee[]>([]);
+  const [geolocalisation, setGeolocalisation] = useState(false);
   const [structure, setStructure] = useState<string | null>(null);
   const [structuration, startStructuration] = useTransition();
   const [enregistrement, startEnregistrement] = useTransition();
   const [suppression, startSuppression] = useTransition();
   const inputPhotoRef = useRef<HTMLInputElement>(null);
 
-  function ajouterPhotos(fichiers: FileList | null) {
-    if (!fichiers) return;
-    setPhotos((p) => [...p, ...Array.from(fichiers)].slice(0, MAX_PHOTOS));
+  async function ajouterPhotos(fichiers: FileList | null) {
+    if (!fichiers || fichiers.length === 0) return;
+    setGeolocalisation(true);
+    const coords = await obtenirPosition();
+    setGeolocalisation(false);
+    const nouvelles = await Promise.all(
+      Array.from(fichiers).map(async (f) => ({
+        fichier: await tamponnerPhoto(f, coords),
+        latitude: coords?.latitude ?? null,
+        longitude: coords?.longitude ?? null,
+      })),
+    );
+    setPhotos((p) => [...p, ...nouvelles].slice(0, MAX_PHOTOS));
   }
 
   function retirerPhoto(index: number) {
@@ -44,7 +58,7 @@ export function ComptesRendusChantier({
   function structurer() {
     const donnees = new FormData();
     donnees.set("texte", brouillon);
-    photos.forEach((p) => donnees.append("photos", p));
+    photos.forEach((p) => donnees.append("photos", p.fichier));
     startStructuration(async () => {
       const resultat = await structurerCompteRendu(donnees);
       if (!resultat.ok) {
@@ -59,7 +73,11 @@ export function ComptesRendusChantier({
     const texteFinal = structure ?? brouillon;
     const donnees = new FormData();
     donnees.set("texte", texteFinal);
-    photos.forEach((p) => donnees.append("photos", p));
+    photos.forEach((p) => {
+      donnees.append("photos", p.fichier);
+      donnees.append("latitudes", p.latitude !== null ? String(p.latitude) : "");
+      donnees.append("longitudes", p.longitude !== null ? String(p.longitude) : "");
+    });
     startEnregistrement(async () => {
       const resultat = await ajouterCompteRendu(chantierId, donnees);
       if (!resultat.ok) {
@@ -116,7 +134,7 @@ export function ComptesRendusChantier({
                 <span key={i} className="relative">
                   {/* eslint-disable-next-line @next/next/no-img-element */}
                   <img
-                    src={URL.createObjectURL(photo)}
+                    src={URL.createObjectURL(photo.fichier)}
                     alt=""
                     className="size-14 rounded-md border border-border object-cover"
                   />
@@ -135,11 +153,11 @@ export function ComptesRendusChantier({
                 <button
                   type="button"
                   onClick={() => inputPhotoRef.current?.click()}
-                  disabled={enCours}
+                  disabled={enCours || geolocalisation}
                   aria-label="Ajouter une photo"
                   className="flex size-14 items-center justify-center rounded-md border border-dashed border-border-strong text-muted-foreground hover:text-foreground disabled:opacity-50"
                 >
-                  <Camera className="size-5" />
+                  {geolocalisation ? <Loader2 className="size-5 animate-spin" /> : <Camera className="size-5" />}
                 </button>
               )}
             </div>

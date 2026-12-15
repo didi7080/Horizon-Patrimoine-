@@ -1,6 +1,7 @@
 import { SiteHeader } from "@/components/marketing/site-header";
 import { SiteFooter } from "@/components/marketing/site-footer";
 import { createClient } from "@/lib/supabase/server";
+import { createAdminClient } from "@/lib/supabase/admin";
 import { calculerTotaux, type LigneDocument } from "@/lib/documents/types";
 import { formatPrix, formatDateCourte } from "@/lib/utils";
 import { RepondreDevis } from "@/components/booking/repondre-devis";
@@ -44,12 +45,26 @@ export default async function DevisTokenPage({ params }: PageProps<"/devis/[toke
   const { data } = await supabase.rpc("devis_par_token", { p_token: token });
   const devis = data as DevisPublic | null;
 
+  const photos: string[] = [];
+  const admin = createAdminClient();
+  if (devis && admin) {
+    const { data: photosBrutes } = await admin
+      .from("photos_document")
+      .select("chemin_stockage")
+      .eq("document_id", devis.id)
+      .order("created_at");
+    for (const photo of photosBrutes ?? []) {
+      const { data: signee } = await admin.storage.from("photos-documents").createSignedUrl(photo.chemin_stockage, 3600);
+      if (signee?.signedUrl) photos.push(signee.signedUrl);
+    }
+  }
+
   return (
     <div className="flex min-h-screen flex-col">
       <SiteHeader />
       <main className="flex-1 bg-surface py-10">
         <div className="mx-auto max-w-3xl px-4 sm:px-6">
-          {devis ? <ContenuDevis devis={devis} token={token} /> : <DevisIntrouvable />}
+          {devis ? <ContenuDevis devis={devis} token={token} photos={photos} /> : <DevisIntrouvable />}
         </div>
       </main>
       <SiteFooter />
@@ -66,7 +81,7 @@ function DevisIntrouvable() {
   );
 }
 
-function ContenuDevis({ devis, token }: { devis: DevisPublic; token: string }) {
+function ContenuDevis({ devis, token, photos }: { devis: DevisPublic; token: string; photos: string[] }) {
   const lignes = devis.lignes ?? [];
   const totaux = calculerTotaux(lignes);
   const adresseComplete = [devis.entreprise_adresse, [devis.entreprise_code_postal, devis.entreprise_ville].filter(Boolean).join(" ")]
@@ -145,6 +160,18 @@ function ContenuDevis({ devis, token }: { devis: DevisPublic; token: string }) {
         <div>
           <p className="font-medium text-foreground">Conditions particulières</p>
           <p className="whitespace-pre-line text-muted">{devis.notes}</p>
+        </div>
+      )}
+
+      {photos.length > 0 && (
+        <div>
+          <p className="font-medium text-foreground">Photos</p>
+          <div className="mt-2 flex flex-wrap gap-2">
+            {photos.map((url, i) => (
+              // eslint-disable-next-line @next/next/no-img-element
+              <img key={i} src={url} alt="" className="h-24 w-24 rounded-md border border-border object-cover" />
+            ))}
+          </div>
         </div>
       )}
 

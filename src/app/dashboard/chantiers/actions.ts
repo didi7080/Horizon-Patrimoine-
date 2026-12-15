@@ -259,10 +259,12 @@ export async function ajouterCompteRendu(chantierId: string, formData: FormData)
     if (error) throw new Error(error.message);
 
     const fichiers = formData.getAll("photos").filter((f): f is File => f instanceof File && f.size > 0);
+    const latitudes = formData.getAll("latitudes").map((v) => (v ? Number(v) : null));
+    const longitudes = formData.getAll("longitudes").map((v) => (v ? Number(v) : null));
     if (fichiers.length > 0) {
       const admin = createAdminClient();
       if (admin) {
-        for (const fichier of fichiers.slice(0, MAX_PHOTOS_COMPTE_RENDU)) {
+        for (const [index, fichier] of fichiers.slice(0, MAX_PHOTOS_COMPTE_RENDU).entries()) {
           if (fichier.size > 8 * 1024 * 1024) continue;
           const info = fichierSur(fichier.name, TYPES_IMAGE);
           if (!info) continue;
@@ -271,9 +273,14 @@ export async function ajouterCompteRendu(chantierId: string, formData: FormData)
             .from(BUCKET_PHOTOS_CR)
             .upload(chemin, fichier, { contentType: info.contentType });
           if (erreurUpload) continue;
-          await admin
-            .from("photos_compte_rendu")
-            .insert({ entreprise_id: entreprise.id, compte_rendu_id: compteRendu.id, chemin_stockage: chemin, created_by: userId });
+          await admin.from("photos_compte_rendu").insert({
+            entreprise_id: entreprise.id,
+            compte_rendu_id: compteRendu.id,
+            chemin_stockage: chemin,
+            created_by: userId,
+            latitude: latitudes[index] ?? null,
+            longitude: longitudes[index] ?? null,
+          });
         }
       }
     }
