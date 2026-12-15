@@ -99,7 +99,9 @@ export default function ConfidentialitePage() {
         Conformément au RGPD, vous disposez d’un droit d’accès, de rectification, d’effacement,
         de limitation, d’opposition et de portabilité sur vos données. Pour l’exercer, contactez
         contact@artisanrdv.com. Vous disposez également du droit d’introduire une réclamation
-        auprès de la CNIL (www.cnil.fr).
+        auprès de la CNIL (www.cnil.fr). Pour la marche à suivre détaillée concernant la
+        suppression de votre compte, consultez la page{" "}
+        <Link href="/suppression-compte">Suppression de compte et de données</Link>.
       </p>
     </PageLegale>
   );

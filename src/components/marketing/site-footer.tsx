@@ -8,8 +8,8 @@ export function SiteFooter() {
         <div>
           <Logo />
           <p className="mt-3 max-w-xs text-sm text-muted">
-            La prise de rendez-vous en ligne pensée pour les artisans du bâtiment et des services à
-            domicile.
+            La prise de rendez-vous et la gestion d’entreprise pensées pour les artisans du
+            bâtiment et des services à domicile.
           </p>
         </div>
         <div>
@@ -60,6 +60,9 @@ export function SiteFooter() {
             </li>
             <li>
               <Link href="/confidentialite" className="hover:text-foreground">Confidentialité</Link>
+            </li>
+            <li>
+              <Link href="/suppression-compte" className="hover:text-foreground">Supprimer mon compte</Link>
             </li>
             <li>
               <a href="mailto:contact@artisanrdv.com" className="hover:text-foreground">Contact</a>
