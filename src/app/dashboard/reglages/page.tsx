@@ -121,7 +121,11 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/dashboa
             {superpdp === "refuse" ? "Connexion annulée." : "La connexion a échoué, réessayez."}
           </p>
         )}
-        <SuperPdpButton connecteLe={entreprise.superpdp_connecte_le} />
+        <SuperPdpButton
+          connecteLe={entreprise.superpdp_connecte_le}
+          annuaireStatut={entreprise.superpdp_annuaire_statut}
+          annuaireErreur={entreprise.superpdp_annuaire_erreur}
+        />
       </Card>
 
       <Card className="space-y-3 p-5">

@@ -623,6 +623,8 @@ export type Database = {
           slug: string
           sms_actif: boolean
           stripe_connect_account_id: string | null
+          superpdp_annuaire_erreur: string | null
+          superpdp_annuaire_statut: string | null
           superpdp_connecte_le: string | null
           superpdp_refresh_token: string | null
           telephone: string | null
@@ -672,6 +674,8 @@ export type Database = {
           slug: string
           sms_actif?: boolean
           stripe_connect_account_id?: string | null
+          superpdp_annuaire_erreur?: string | null
+          superpdp_annuaire_statut?: string | null
           superpdp_connecte_le?: string | null
           superpdp_refresh_token?: string | null
           telephone?: string | null
@@ -720,6 +724,8 @@ export type Database = {
           slug?: string
           sms_actif?: boolean
           stripe_connect_account_id?: string | null
+          superpdp_annuaire_erreur?: string | null
+          superpdp_annuaire_statut?: string | null
           superpdp_connecte_le?: string | null
           superpdp_refresh_token?: string | null
           telephone?: string | null
@@ -1972,6 +1978,8 @@ export type Database = {
               slug: string
               sms_actif: boolean
               stripe_connect_account_id: string | null
+              superpdp_annuaire_erreur: string | null
+              superpdp_annuaire_statut: string | null
               superpdp_connecte_le: string | null
               superpdp_refresh_token: string | null
               telephone: string | null
@@ -2039,6 +2047,8 @@ export type Database = {
               slug: string
               sms_actif: boolean
               stripe_connect_account_id: string | null
+              superpdp_annuaire_erreur: string | null
+              superpdp_annuaire_statut: string | null
               superpdp_connecte_le: string | null
               superpdp_refresh_token: string | null
               telephone: string | null
@@ -2106,6 +2116,8 @@ export type Database = {
           slug: string
           sms_actif: boolean
           stripe_connect_account_id: string | null
+          superpdp_annuaire_erreur: string | null
+          superpdp_annuaire_statut: string | null
           superpdp_connecte_le: string | null
           superpdp_refresh_token: string | null
           telephone: string | null

@@ -29,7 +29,7 @@ function codeUnite(unite: string): string {
 }
 
 /** Dérive le SIREN (9 chiffres) d'un SIRET (14 chiffres = SIREN + NIC à 5 chiffres), pour l'adressage Peppol France (schéma 0225). */
-function siren(siret: string): string {
+export function siren(siret: string): string {
   return siret.replace(/\s/g, "").slice(0, 9);
 }
 

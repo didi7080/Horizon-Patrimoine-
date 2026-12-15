@@ -3,6 +3,7 @@ import { headers } from "next/headers";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { echangerCodeContreJetons } from "@/lib/superpdp/client";
+import { creerLigneAnnuaire } from "@/lib/superpdp/annuaire";
 
 export const runtime = "nodejs";
 
@@ -45,6 +46,19 @@ export async function GET(request: Request) {
     .update({ superpdp_refresh_token: jetons.refreshToken, superpdp_connecte_le: new Date().toISOString() })
     .eq("id", entreprise.id);
   if (error) return redirection("erreur");
+
+  // Inscription à l'annuaire : automatique dès la connexion, pour que l'artisan n'ait plus à le faire lui-même
+  // sur le site de SUPER PDP. Ne bloque jamais la connexion elle-même si elle échoue (SIRET manquant, etc.).
+  const resultatAnnuaire = entreprise.siret
+    ? await creerLigneAnnuaire(jetons.accessToken, entreprise.siret)
+    : { ok: false as const, erreur: "SIRET manquant : complétez les informations légales de votre entreprise dans Réglages, puis réessayez." };
+  await admin
+    .from("entreprises")
+    .update({
+      superpdp_annuaire_statut: resultatAnnuaire.ok ? "cree" : "erreur",
+      superpdp_annuaire_erreur: resultatAnnuaire.ok ? null : resultatAnnuaire.erreur,
+    })
+    .eq("id", entreprise.id);
 
   return redirection("connecte");
 }

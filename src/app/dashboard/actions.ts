@@ -4,6 +4,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
+import { rafraichirJetonSuperPdp } from "@/lib/superpdp/client";
+import { creerLigneAnnuaire } from "@/lib/superpdp/annuaire";
 import { synchroniserRdvEtParticipantsGoogle, synchroniserParticipantGoogle } from "@/lib/google-calendar/sync";
 import { envoyerNotificationPush } from "@/lib/push/client";
 import { fichierSur, TYPES_IMAGE } from "@/lib/upload-securise";
@@ -334,9 +336,50 @@ export async function deconnecterSuperPdp(): Promise<Resultat> {
     if (!admin) throw new Error("La connexion à la base de données n'est pas configurée.");
     const { error } = await admin
       .from("entreprises")
-      .update({ superpdp_refresh_token: null, superpdp_connecte_le: null })
+      .update({
+        superpdp_refresh_token: null,
+        superpdp_connecte_le: null,
+        superpdp_annuaire_statut: null,
+        superpdp_annuaire_erreur: null,
+      })
       .eq("id", entreprise.id);
     if (error) throw new Error(error.message);
+    revalidatePath("/dashboard/reglages");
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
+export async function reessayerAnnuaireSuperPdp(): Promise<Resultat> {
+  const { entreprise } = await getEntrepriseContext();
+  try {
+    const admin = createAdminClient();
+    if (!admin) throw new Error("La connexion à la base de données n'est pas configurée.");
+
+    const { data } = await admin
+      .from("entreprises")
+      .select("siret, superpdp_refresh_token")
+      .eq("id", entreprise.id)
+      .maybeSingle();
+    if (!data?.superpdp_refresh_token) throw new Error("Connectez d'abord la facturation électronique.");
+    if (!data.siret) throw new Error("Complétez le SIRET de votre entreprise dans les informations légales, puis réessayez.");
+
+    const jetons = await rafraichirJetonSuperPdp(data.superpdp_refresh_token);
+    if (!jetons) throw new Error("La connexion à SUPER PDP a expiré, reconnectez-la ci-dessus.");
+    // Les refresh tokens de SUPER PDP tournent à chaque utilisation : on ré-enregistre immédiatement le nouveau.
+    await admin.from("entreprises").update({ superpdp_refresh_token: jetons.refreshToken }).eq("id", entreprise.id);
+
+    const resultat = await creerLigneAnnuaire(jetons.accessToken, data.siret);
+    await admin
+      .from("entreprises")
+      .update({
+        superpdp_annuaire_statut: resultat.ok ? "cree" : "erreur",
+        superpdp_annuaire_erreur: resultat.ok ? null : resultat.erreur,
+      })
+      .eq("id", entreprise.id);
+    if (!resultat.ok) throw new Error(resultat.erreur);
+
     revalidatePath("/dashboard/reglages");
     return { ok: true };
   } catch (err) {
