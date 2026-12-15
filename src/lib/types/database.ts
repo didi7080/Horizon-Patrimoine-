@@ -599,6 +599,7 @@ export type Database = {
           domaine_personnalise: string | null
           email: string | null
           email_bienvenue_envoye: boolean
+          email_comptable: string | null
           fenetre_max_jours: number
           forme_juridique: string | null
           id: string
@@ -647,6 +648,7 @@ export type Database = {
           domaine_personnalise?: string | null
           email?: string | null
           email_bienvenue_envoye?: boolean
+          email_comptable?: string | null
           fenetre_max_jours?: number
           forme_juridique?: string | null
           id?: string
@@ -694,6 +696,7 @@ export type Database = {
           domaine_personnalise?: string | null
           email?: string | null
           email_bienvenue_envoye?: boolean
+          email_comptable?: string | null
           fenetre_max_jours?: number
           forme_juridique?: string | null
           id?: string
@@ -1884,6 +1887,7 @@ export type Database = {
               domaine_personnalise: string | null
               email: string | null
               email_bienvenue_envoye: boolean
+              email_comptable: string | null
               fenetre_max_jours: number
               forme_juridique: string | null
               id: string
@@ -1950,6 +1954,7 @@ export type Database = {
               domaine_personnalise: string | null
               email: string | null
               email_bienvenue_envoye: boolean
+              email_comptable: string | null
               fenetre_max_jours: number
               forme_juridique: string | null
               id: string
@@ -2016,6 +2021,7 @@ export type Database = {
           domaine_personnalise: string | null
           email: string | null
           email_bienvenue_envoye: boolean
+          email_comptable: string | null
           fenetre_max_jours: number
           forme_juridique: string | null
           id: string
@@ -2088,6 +2094,7 @@ export type Database = {
         Args: Record<PropertyKey, never>
         Returns: undefined
       }
+      facture_par_token: { Args: { p_token: string }; Returns: Json }
       ical_salarie: {
         Args: { p_token: string }
         Returns: {

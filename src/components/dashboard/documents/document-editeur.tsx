@@ -22,6 +22,7 @@ import {
   relancerDocument,
   lienPublicDevis,
   envoyerLienDevisParEmail,
+  envoyerFactureClientParEmail,
   structurerLignesDocument,
 } from "@/app/dashboard/documents/actions";
 import { calculerTotaux, TAUX_TVA, type LigneDocument, type TypeDocument } from "@/lib/documents/types";
@@ -138,6 +139,7 @@ export function DocumentEditeur({
   const [pendingRelance, startTransitionRelance] = useTransition();
   const [pendingLien, startTransitionLien] = useTransition();
   const [pendingEnvoiLien, startTransitionEnvoiLien] = useTransition();
+  const [pendingEnvoiFacture, startTransitionEnvoiFacture] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
   const [dicteeOuverte, setDicteeOuverte] = useState(false);
   const [texteDictee, setTexteDictee] = useState("");
@@ -329,6 +331,17 @@ export function DocumentEditeur({
     });
   }
 
+  function envoyerFactureParEmail() {
+    startTransitionEnvoiFacture(async () => {
+      const resultat = await envoyerFactureClientParEmail(documentId);
+      if (!resultat.ok) {
+        toast.error(resultat.erreur);
+        return;
+      }
+      toast.success("Facture envoyée par e-mail au client");
+    });
+  }
+
   function supprimer() {
     if (!confirm("Supprimer ce document ? Cette action est irréversible.")) return;
     startTransition(async () => {
@@ -392,6 +405,12 @@ export function DocumentEditeur({
                 </Button>
               )}
             </>
+          )}
+          {type === "facture" && clientEmail && (
+            <Button type="button" variant="outline" size="sm" onClick={envoyerFactureParEmail} disabled={pendingEnvoiFacture}>
+              {pendingEnvoiFacture ? <Loader2 className="size-3.5 animate-spin" /> : <Mail className="size-3.5" />}
+              Envoyer par e-mail
+            </Button>
           )}
           {estFactureEnRetard && (
             <Button type="button" variant="outline" size="sm" onClick={relancer} disabled={pendingRelance}>

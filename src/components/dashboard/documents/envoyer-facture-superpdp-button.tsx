@@ -22,9 +22,14 @@ export function EnvoyerFactureSuperPdpButton({
       const resultat = await envoyerFactureElectronique(documentId);
       if (!resultat.ok) {
         toast.error(resultat.erreur);
-        return;
+      } else {
+        toast.success("Facture envoyée en facturation électronique");
       }
-      toast.success("Facture envoyée en facturation électronique");
+      if (resultat.email?.envoye) {
+        toast.success("E-mail avec la facture envoyé au client");
+      } else if (resultat.email && !resultat.email.envoye) {
+        toast.warning(`E-mail non envoyé au client : ${resultat.email.raison}`);
+      }
       router.refresh();
     });
   }

@@ -9,6 +9,7 @@ export async function envoyerEmail(options: {
   subject: string;
   text: string;
   replyTo?: string | null;
+  cc?: string | null;
 }): Promise<{ ok: true } | { ok: false; erreur: string }> {
   if (!emailConfigure()) return { ok: false, erreur: "L'envoi d'e-mails n'est pas configuré sur cette instance." };
   try {
@@ -24,6 +25,7 @@ export async function envoyerEmail(options: {
         subject: options.subject,
         text: options.text,
         ...(options.replyTo ? { reply_to: options.replyTo } : {}),
+        ...(options.cc ? { cc: [options.cc] } : {}),
       }),
     });
     if (!res.ok) {

@@ -180,6 +180,17 @@ export function ReglagesForm({ entreprise }: { entreprise: Tables<"entreprises">
           <Label htmlFor="mentionsLegales">Autres mentions légales (RCS, capital social...)</Label>
           <Textarea id="mentionsLegales" name="mentionsLegales" defaultValue={entreprise.mentions_legales ?? ""} />
         </div>
+        <div className="space-y-1.5">
+          <Label htmlFor="emailComptable">E-mail du comptable</Label>
+          <Input
+            id="emailComptable"
+            name="emailComptable"
+            type="email"
+            placeholder="comptable@exemple.fr"
+            defaultValue={entreprise.email_comptable ?? ""}
+          />
+          <p className="text-xs text-muted">Mis en copie automatiquement à chaque envoi de facture au client.</p>
+        </div>
       </section>
 
       <Separator />

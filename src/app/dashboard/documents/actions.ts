@@ -9,7 +9,8 @@ import { resoudreOuCreerClient } from "@/lib/clients/resoudre";
 import { getAnthropic, MODELE_ASSISTANT } from "@/lib/assistant/client";
 import { envoyerRelanceDocument, emailArtisan } from "@/lib/documents/relance";
 import { emailConfigure, envoyerEmail } from "@/lib/email/client";
-import { envoyerFactureSuperPdp } from "@/lib/superpdp/envoi";
+import { envoyerFactureSuperPdp, type Resultat as ResultatSuperPdp } from "@/lib/superpdp/envoi";
+import { envoyerFactureParEmail } from "@/lib/documents/envoi-facture-email";
 import type { Tables } from "@/lib/types/database";
 
 async function origine(): Promise<string> {
@@ -304,11 +305,40 @@ export async function enregistrerLignesDocument(documentId: string, lignesJson: 
   }
 }
 
-export async function envoyerFactureElectronique(documentId: string): Promise<Resultat> {
-  const { entreprise } = await getEntrepriseContext();
-  const resultat = await envoyerFactureSuperPdp(documentId, entreprise.id);
-  if (resultat.ok) revalidatePath(`/dashboard/documents/${documentId}`);
+export async function envoyerFactureElectronique(documentId: string): Promise<ResultatSuperPdp> {
+  const { entreprise, userId } = await getEntrepriseContext();
+  const resultat = await envoyerFactureSuperPdp(documentId, entreprise.id, userId);
+  revalidatePath(`/dashboard/documents/${documentId}`);
   return resultat;
+}
+
+/** Envoie la facture par e-mail au client (lien public), indépendamment de la facturation électronique. */
+export async function envoyerFactureClientParEmail(documentId: string): Promise<Resultat> {
+  const { entreprise, userId } = await getEntrepriseContext();
+  try {
+    const supabase = admin();
+    const { data: document, error } = await supabase
+      .from("documents")
+      .select("type, numero, date_echeance, lignes, token, client_nom, client_email")
+      .eq("id", documentId)
+      .eq("entreprise_id", entreprise.id)
+      .maybeSingle();
+    if (error) throw new Error(error.message);
+    if (!document) throw new Error("Document introuvable.");
+    if (document.type !== "facture") throw new Error("Seules les factures ont un lien de consultation en ligne.");
+
+    const resultat = await envoyerFactureParEmail(
+      supabase,
+      userId,
+      { nom: entreprise.nom, emailComptable: entreprise.email_comptable },
+      document,
+      { nom: document.client_nom, email: document.client_email },
+    );
+    if (!resultat.envoye) throw new Error(resultat.raison);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
 }
 
 const STATUTS_VALIDES = new Set(["brouillon", "envoye", "accepte", "refuse", "envoyee", "payee"]);
