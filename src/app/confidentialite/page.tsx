@@ -7,11 +7,9 @@ export const metadata: Metadata = { title: "Confidentialité — ArtisanRDV" };
 
 export default function ConfidentialitePage() {
   return (
-    <PageLegale titre="Politique de confidentialité" maj="15 décembre 2026">
+    <PageLegale titre="Politique de confidentialité" maj="16 décembre 2026">
       <AvertissementModele>
-        L’adresse de l’éditeur et son régime de TVA doivent encore être complétés sur la page des
-        mentions légales — à faire valider par un professionnel du droit avant un usage commercial
-        à grande échelle.
+        À faire valider par un professionnel du droit avant un usage commercial à grande échelle.
       </AvertissementModele>
 
       <h2>Responsable du traitement</h2>

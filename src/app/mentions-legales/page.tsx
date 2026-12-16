@@ -6,21 +6,19 @@ export const metadata: Metadata = { title: "Mentions légales — ArtisanRDV" };
 
 export default function MentionsLegalesPage() {
   return (
-    <PageLegale titre="Mentions légales" maj="8 novembre 2026">
+    <PageLegale titre="Mentions légales" maj="16 décembre 2026">
       <AvertissementModele>
-        Il manque encore l’adresse de l’entreprise et votre régime de TVA (indiqués entre
-        crochets ci-dessous) — à compléter, puis à faire valider par un professionnel du droit
-        avant un usage commercial à grande échelle.
+        À faire valider par un professionnel du droit avant un usage commercial à grande échelle.
       </AvertissementModele>
 
       <h2>Éditeur du site</h2>
       <p>
         Le site ArtisanRDV est édité par Dimitri Pelcy, entrepreneur individuel exerçant sous le
         nom commercial « ArtisanRDV », immatriculé au Registre National des Entreprises (RNE) sous
-        le numéro SIRET 993400811, domicilié [adresse à compléter].
+        le numéro SIRET 993400811, domicilié 19 Grande Rue, 70190 La Barre.
         <br />
-        Régime de TVA : [à préciser — par exemple « TVA non applicable, article 293 B du Code
-        général des impôts » si vous êtes en franchise en base].
+        Régime de TVA : TVA non applicable, article 293 B du Code général des impôts (franchise
+        en base).
         <br />
         Directeur de la publication : Dimitri Pelcy.
         <br />
