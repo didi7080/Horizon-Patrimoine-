@@ -45,6 +45,12 @@
     "experiments": {
       "typedRoutes": true,
       "reactCompiler": true
+    },
+    "owner": "artisanrdv",
+    "extra": {
+      "eas": {
+        "projectId": "f943fbc6-a40a-4bd1-86b7-5ca4fcb91849"
+      }
     }
   }
 }
