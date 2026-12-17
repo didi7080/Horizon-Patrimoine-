@@ -6,9 +6,11 @@ import * as Notifications from 'expo-notifications';
 import Constants from 'expo-constants';
 import WebView from 'react-native-webview';
 
-// Coquille native autour du tableau de bord web ArtisanRDV (PWA existante).
+// Coquille native autour du site web ArtisanRDV (PWA existante). On démarre sur l'accueil
+// (recherche d'artisan, public) plutôt que sur /dashboard : une personne qui installe
+// l'app pour chercher un artisan ne doit pas tomber sur un mur de connexion.
 // Pas de logique métier ici : tout vit dans l'appli Next.js déjà en production.
-const URL_APPLICATION = 'https://artisanrdv.com/dashboard';
+const URL_APPLICATION = 'https://artisanrdv.com/';
 
 Notifications.setNotificationHandler({
   handleNotification: async () => ({
