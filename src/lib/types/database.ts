@@ -862,6 +862,67 @@ export type Database = {
           },
         ]
       }
+      factures_recurrentes: {
+        Row: {
+          active: boolean
+          client_id: string
+          created_at: string
+          created_by: string | null
+          derniere_generation_le: string | null
+          entreprise_id: string
+          id: string
+          intervalle: string
+          lignes: NonNullable<Json>
+          notes: string | null
+          prochaine_generation: string
+          titre: string
+        }
+        ComputedFields: never
+        Insert: {
+          active?: boolean
+          client_id: string
+          created_at?: string
+          created_by?: string | null
+          derniere_generation_le?: string | null
+          entreprise_id: string
+          id?: string
+          intervalle: string
+          lignes?: NonNullable<Json>
+          notes?: string | null
+          prochaine_generation: string
+          titre: string
+        }
+        Update: {
+          active?: boolean
+          client_id?: string
+          created_at?: string
+          created_by?: string | null
+          derniere_generation_le?: string | null
+          entreprise_id?: string
+          id?: string
+          intervalle?: string
+          lignes?: NonNullable<Json>
+          notes?: string | null
+          prochaine_generation?: string
+          titre?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "factures_recurrentes_client_id_fkey"
+            columns: ["client_id"]
+            isOneToOne: false
+            referencedRelation: "clients"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "factures_recurrentes_entreprise_id_fkey"
+            columns: ["entreprise_id"]
+            isOneToOne: false
+            referencedRelation: "entreprises"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       horaires: {
         Row: {
           debut: string

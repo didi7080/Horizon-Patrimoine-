@@ -16,6 +16,7 @@ import {
   Landmark,
   ListChecks,
   Package,
+  Repeat,
   Settings,
   Smartphone,
   Sparkles,
@@ -52,6 +53,7 @@ const GROUPES: { titre: string | null; liens: Lien[] }[] = [
     liens: [
       { href: "/dashboard/prestations", label: "Prestations", icon: Wrench },
       { href: "/dashboard/documents", label: "Devis & factures", icon: FileText },
+      { href: "/dashboard/factures-recurrentes", label: "Factures récurrentes", icon: Repeat },
       { href: "/dashboard/chantiers", label: "Chantiers", icon: Hammer },
       { href: "/dashboard/clients", label: "Clients", icon: ListChecks },
       { href: "/dashboard/avis", label: "Avis", icon: Star },

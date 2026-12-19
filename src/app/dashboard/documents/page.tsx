@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookmarkPlus, FileText, Receipt, TrendingDown, TrendingUp } from "lucide-react";
+import { BookmarkPlus, FileText, Receipt, Repeat, TrendingDown, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -44,11 +44,18 @@ export default async function DocumentsPage() {
             Vos documents commerciaux, avec les mentions légales obligatoires et une numérotation continue.
           </p>
         </div>
-        <Button asChild variant="outline" size="sm">
-          <Link href="/dashboard/documents/bibliotheque">
-            <BookmarkPlus className="size-3.5" /> Bibliothèque de lignes
-          </Link>
-        </Button>
+        <div className="flex flex-wrap gap-2">
+          <Button asChild variant="outline" size="sm">
+            <Link href="/dashboard/factures-recurrentes">
+              <Repeat className="size-3.5" /> Factures récurrentes
+            </Link>
+          </Button>
+          <Button asChild variant="outline" size="sm">
+            <Link href="/dashboard/documents/bibliotheque">
+              <BookmarkPlus className="size-3.5" /> Bibliothèque de lignes
+            </Link>
+          </Button>
+        </div>
       </div>
 
       {!entreprise.superpdp_connecte_le && (

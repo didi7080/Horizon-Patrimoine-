@@ -11,6 +11,7 @@ import { envoyerRelanceDocument, emailArtisan } from "@/lib/documents/relance";
 import { emailConfigure, envoyerEmail } from "@/lib/email/client";
 import { envoyerFactureSuperPdp, type Resultat as ResultatSuperPdp } from "@/lib/superpdp/envoi";
 import { envoyerFactureParEmail } from "@/lib/documents/envoi-facture-email";
+import { prochainNumero } from "@/lib/documents/numerotation";
 import { fichierSur, TYPES_IMAGE } from "@/lib/upload-securise";
 import type { Tables } from "@/lib/types/database";
 
@@ -38,28 +39,6 @@ function parserLignes(json: string): LigneDocument[] {
     if (!ligne.id || !ligne.designation) throw new Error("Chaque ligne doit avoir une désignation.");
   }
   return lignes;
-}
-
-/** Numéro séquentiel, continu et sans trou par entreprise/type/année (ex. F-2026-0001). */
-async function prochainNumero(supabase: AdminClient, entrepriseId: string, type: TypeDocument): Promise<string> {
-  const annee = new Date().getFullYear();
-  const { data: compteur } = await supabase
-    .from("compteurs_documents")
-    .select("dernier_numero")
-    .eq("entreprise_id", entrepriseId)
-    .eq("type", type)
-    .eq("annee", annee)
-    .maybeSingle();
-  const prochain = (compteur?.dernier_numero ?? 0) + 1;
-  const { error } = await supabase
-    .from("compteurs_documents")
-    .upsert(
-      { entreprise_id: entrepriseId, type, annee, dernier_numero: prochain },
-      { onConflict: "entreprise_id,type,annee" },
-    );
-  if (error) throw new Error(error.message);
-  const prefixe = type === "devis" ? "D" : "F";
-  return `${prefixe}-${annee}-${String(prochain).padStart(4, "0")}`;
 }
 
 type Resultat<T extends object = object> = ({ ok: true } & T) | { ok: false; erreur: string };
