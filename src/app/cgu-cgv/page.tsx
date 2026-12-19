@@ -31,9 +31,11 @@ export default function CguCgvPage() {
 
       <h2>Inscription et essai gratuit</h2>
       <p>
-        L’inscription donne accès à une période d’essai gratuite de 14 jours, sans engagement ni
-        moyen de paiement requis. À l’issue de cette période, l’accès aux fonctionnalités peut
-        être limité jusqu’à la souscription d’un abonnement payant.
+        L’inscription donne accès à une période d’essai gratuite de 14 jours. Un moyen de
+        paiement est demandé dès l’inscription, mais aucun débit n’intervient pendant l’essai.
+        À l’issue des 14 jours, l’abonnement choisi est automatiquement activé et le premier
+        prélèvement effectué, sauf résiliation avant la fin de l’essai — possible à tout moment,
+        sans frais, depuis l’espace client.
       </p>
 
       <h2>Tarifs et paiement</h2>

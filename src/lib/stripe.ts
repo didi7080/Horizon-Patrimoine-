@@ -71,6 +71,41 @@ export function idPrixPour(plan: Plan, intervalle: Intervalle = "mois"): string 
   return idPrixEnv("STRIPE_PRICE_ID_SOLO", intervalle) ?? null;
 }
 
+/**
+ * Essai gratuit de 14 jours avec carte obligatoire (payment_method_collection
+ * "always" : Stripe collecte la carte même si rien n'est dû aujourd'hui).
+ * Partagé entre l'inscription et le bouton "Terminer mon inscription" du
+ * tableau de bord, pour qu'un essai ne soit jamais démarré deux fois avec des
+ * réglages différents. Renvoie null si la facturation n'est pas configurée.
+ */
+export async function creerSessionEssaiAvecCarte(params: {
+  entrepriseId: string;
+  email?: string | null;
+  plan: Plan;
+  successUrl: string;
+  cancelUrl: string;
+}): Promise<string | null> {
+  const stripe = getStripe();
+  const priceId = idPrixPour(params.plan);
+  if (!stripe || !priceId) return null;
+
+  const session = await stripe.checkout.sessions.create({
+    mode: "subscription",
+    line_items: [{ price: priceId, quantity: 1 }],
+    customer_email: params.email ?? undefined,
+    client_reference_id: params.entrepriseId,
+    payment_method_collection: "always",
+    subscription_data: {
+      trial_period_days: 14,
+      metadata: { entreprise_id: params.entrepriseId, plan: params.plan },
+    },
+    metadata: { entreprise_id: params.entrepriseId, plan: params.plan },
+    success_url: params.successUrl,
+    cancel_url: params.cancelUrl,
+  });
+  return session.url;
+}
+
 /** Récupère le prix (en centimes) de la formule et de l'intervalle demandés, ou null si non configuré/indisponible. */
 export async function getPrixAbonnementCents(plan: Plan, intervalle: Intervalle = "mois"): Promise<number | null> {
   const stripe = getStripe();

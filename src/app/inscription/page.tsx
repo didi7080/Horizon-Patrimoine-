@@ -8,7 +8,7 @@ export default async function InscriptionPage({ searchParams }: PageProps<"/insc
   return (
     <AuthShell
       title="Créer votre page artisan"
-      description="14 jours d'essai gratuit, sans carte bancaire."
+      description="14 jours d'essai gratuit. Carte bancaire requise, sans débit avant la fin de l'essai : résiliez à tout moment en un clic."
       wide
     >
       <InscriptionForm parrain={parrain} />

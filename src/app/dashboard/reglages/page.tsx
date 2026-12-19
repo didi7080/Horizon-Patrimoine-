@@ -65,7 +65,7 @@ export default async function ReglagesPage({ searchParams }: PageProps<"/dashboa
                 {abonnement.statut === "essai"
                   ? ` · Essai jusqu'au ${formatDateCourte(abonnement.essai_fin)}`
                   : abonnement.periode_fin
-                    ? ` · Renouvellement le ${formatDateCourte(abonnement.periode_fin)}`
+                    ? ` · Prochaine échéance le ${formatDateCourte(abonnement.periode_fin)}`
                     : ""}
               </p>
             </div>

@@ -96,7 +96,24 @@ export async function POST(request: Request) {
           session.metadata?.plan,
         );
         await envoyerBienvenue(entrepriseId);
-        await appliquerRecompenseParrainage(entrepriseId, session.amount_total ?? null);
+        // Rien n'est dû aujourd'hui pour un essai qui démarre (carte enregistrée,
+        // montant à 0) : on attend le vrai premier prélèvement (invoice.paid,
+        // ci-dessous) pour récompenser le parrainage, sinon n'importe quelle
+        // inscription suffirait à déclencher la récompense sans jamais payer.
+        if (session.amount_total) {
+          await appliquerRecompenseParrainage(entrepriseId, session.amount_total);
+        }
+      }
+      break;
+    }
+    case "invoice.paid": {
+      // Premier prélèvement réel après l'essai (ou abonnement sans essai) :
+      // c'est le bon moment pour récompenser un parrainage, que l'inscription
+      // soit passée par un essai avec carte ou par un réabonnement direct.
+      const invoice = event.data.object as Stripe.Invoice;
+      const entrepriseId = invoice.parent?.subscription_details?.metadata?.entreprise_id;
+      if (entrepriseId && invoice.amount_paid) {
+        await appliquerRecompenseParrainage(entrepriseId, invoice.amount_paid);
       }
       break;
     }

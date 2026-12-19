@@ -1,7 +1,15 @@
 "use server";
 
 import { headers } from "next/headers";
-import { getStripe, facturationConfiguree, idPrixPour, planPourEffectif, type Plan, type Intervalle } from "@/lib/stripe";
+import {
+  getStripe,
+  facturationConfiguree,
+  idPrixPour,
+  planPourEffectif,
+  creerSessionEssaiAvecCarte,
+  type Plan,
+  type Intervalle,
+} from "@/lib/stripe";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { createClient } from "@/lib/supabase/server";
 
@@ -98,6 +106,39 @@ export async function ouvrirPortailFacturation(): Promise<ResultatUrl> {
     });
 
     return { ok: true, url: session.url };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
+/**
+ * Pour l'écran "Terminez votre inscription" du tableau de bord : reprend
+ * l'essai avec carte là où l'artisan l'a laissé (onglet Stripe fermé sans
+ * entrer de carte). Uniquement pour une entreprise qui n'a encore jamais eu
+ * d'abonnement Stripe — sinon demarrerAbonnement (sans essai) est le bon
+ * choix, pour ne jamais offrir un second essai gratuit.
+ */
+export async function demarrerEssaiAvecCarte(): Promise<ResultatUrl> {
+  const { entreprise } = await getEntrepriseContext();
+  try {
+    if (!facturationConfiguree()) {
+      throw new Error("La facturation en ligne n'est pas encore configurée par ArtisanRDV.");
+    }
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+
+    const base = await origine();
+    const url = await creerSessionEssaiAvecCarte({
+      entrepriseId: entreprise.id,
+      email: user?.email,
+      plan: planPourEffectif(entreprise.nb_salaries),
+      successUrl: `${base}/dashboard?essai=actif`,
+      cancelUrl: `${base}/dashboard?essai=carte_requise`,
+    });
+    if (!url) throw new Error("Impossible de créer la session de paiement.");
+    return { ok: true, url };
   } catch (err) {
     return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
   }

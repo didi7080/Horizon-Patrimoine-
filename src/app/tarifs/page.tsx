@@ -82,7 +82,7 @@ function PuceDisponibilite({ valeur }: { valeur: Disponibilite }) {
 const QUESTIONS = [
   {
     q: "L’essai gratuit nécessite-t-il une carte bancaire ?",
-    r: "Non. Vous testez ArtisanRDV pendant 14 jours sans aucun moyen de paiement à renseigner.",
+    r: "Oui, comme la plupart des logiciels par abonnement : elle n’est débitée qu’à la fin des 14 jours, et vous pouvez résilier à tout moment avant cette date, en un clic, sans frais.",
   },
   {
     q: "Puis-je changer d’avis après la période d’essai ?",

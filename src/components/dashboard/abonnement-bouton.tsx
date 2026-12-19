@@ -4,7 +4,7 @@ import { useTransition } from "react";
 import { Loader2 } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
-import { demarrerAbonnement, ouvrirPortailFacturation } from "@/app/dashboard/facturation/actions";
+import { demarrerAbonnement, ouvrirPortailFacturation, demarrerEssaiAvecCarte } from "@/app/dashboard/facturation/actions";
 import type { Intervalle, Plan } from "@/lib/stripe";
 
 export function AbonnementBouton({
@@ -16,7 +16,7 @@ export function AbonnementBouton({
   variant,
   className,
 }: {
-  action: "demarrer" | "portail";
+  action: "demarrer" | "portail" | "essai";
   plan?: Plan;
   intervalle?: Intervalle;
   children: React.ReactNode;
@@ -28,7 +28,12 @@ export function AbonnementBouton({
 
   function onClick() {
     startTransition(async () => {
-      const resultat = action === "portail" ? await ouvrirPortailFacturation() : await demarrerAbonnement(plan, intervalle);
+      const resultat =
+        action === "portail"
+          ? await ouvrirPortailFacturation()
+          : action === "essai"
+            ? await demarrerEssaiAvecCarte()
+            : await demarrerAbonnement(plan, intervalle);
       if (!resultat.ok) {
         toast.error(resultat.erreur);
         return;

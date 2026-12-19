@@ -96,7 +96,7 @@ export default function HomePage() {
 
             <div className="mx-auto mt-6 flex max-w-2xl flex-wrap items-center justify-center gap-x-6 gap-y-2 text-sm text-muted">
               <span className="inline-flex items-center gap-1.5">
-                <CheckCircle2 className="size-4 text-brand" /> Essai 14 jours, sans carte
+                <CheckCircle2 className="size-4 text-brand" /> Essai 14 jours
               </span>
               <span className="inline-flex items-center gap-1.5">
                 <CheckCircle2 className="size-4 text-brand" /> Sans engagement

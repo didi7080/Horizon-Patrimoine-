@@ -7,6 +7,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { envoyerEmail } from "@/lib/email/client";
 import { slugify } from "@/lib/utils";
 import { adresseIp, limiteAtteinte } from "@/lib/rate-limit";
+import { facturationConfiguree, planPourEffectif, creerSessionEssaiAvecCarte } from "@/lib/stripe";
 
 export type EtatFormulaire = { error?: string } | null;
 
@@ -134,5 +135,33 @@ export async function inscriptionAction(
     // Les alertes sont un bonus, pas de blocage de l'inscription si l'envoi échoue.
   }
 
-  redirect("/dashboard");
+  redirect(await urlDemarrageEssai(entreprise.id, email, nbSalaries));
+}
+
+/**
+ * Essai gratuit avec carte obligatoire : on crée tout de suite un abonnement
+ * Stripe en mode "trialing". Tant que cette étape n'est pas terminée, la ligne
+ * `abonnements` créée par creer_entreprise_avec_parrainage reste avec un essai
+ * déjà expiré (voir migration essai_carte_requise) : le tableau de bord
+ * bloque l'accès jusqu'au retour du webhook Stripe. Si la facturation n'est
+ * pas configurée (ex. environnement de développement) ou que Stripe échoue,
+ * on retombe sur le tableau de bord directement plutôt que de bloquer toute
+ * inscription — l'artisan y retrouvera l'écran pour réessayer.
+ */
+async function urlDemarrageEssai(entrepriseId: string, email: string, nbSalaries: number): Promise<string> {
+  if (!facturationConfiguree()) return "/dashboard";
+
+  try {
+    const base = await origine();
+    const url = await creerSessionEssaiAvecCarte({
+      entrepriseId,
+      email,
+      plan: planPourEffectif(nbSalaries),
+      successUrl: `${base}/dashboard?essai=actif`,
+      cancelUrl: `${base}/dashboard?essai=carte_requise`,
+    });
+    return url ?? "/dashboard";
+  } catch {
+    return "/dashboard";
+  }
 }

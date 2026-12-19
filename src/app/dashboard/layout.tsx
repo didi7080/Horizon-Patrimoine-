@@ -4,12 +4,20 @@ import { Logo } from "@/components/logo";
 import { DashboardNav } from "@/components/dashboard/dashboard-nav";
 import { EnregistrerServiceWorker } from "@/components/dashboard/enregistrer-service-worker";
 import { PushNatifListener } from "@/components/dashboard/push-natif-listener";
+import { EssaiBloque } from "@/components/dashboard/essai-bloque";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { getEntrepriseContext } from "@/lib/dashboard/context";
+import { createClient } from "@/lib/supabase/server";
 
 export default async function DashboardLayout({ children }: LayoutProps<"/dashboard">) {
   const { entreprise, role } = await getEntrepriseContext();
+
+  const supabase = await createClient();
+  const [{ data: actif }, { data: abonnement }] = await Promise.all([
+    supabase.rpc("entreprise_active", { e: entreprise.id }),
+    supabase.from("abonnements").select("statut, stripe_subscription_id").eq("entreprise_id", entreprise.id).maybeSingle(),
+  ]);
 
   return (
     <div className="min-h-screen bg-surface lg:flex">
@@ -52,7 +60,17 @@ export default async function DashboardLayout({ children }: LayoutProps<"/dashbo
             </form>
           </div>
         </header>
-        <main className="p-4 lg:p-8">{children}</main>
+        <main className="p-4 lg:p-8">
+          {actif || !abonnement ? (
+            children
+          ) : (
+            <EssaiBloque
+              nbSalaries={entreprise.nb_salaries}
+              statut={abonnement.statut}
+              dejaAbonne={Boolean(abonnement.stripe_subscription_id)}
+            />
+          )}
+        </main>
       </div>
     </div>
   );
