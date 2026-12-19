@@ -1,5 +1,5 @@
 import Link from "next/link";
-import { BookmarkPlus, FileText, Receipt } from "lucide-react";
+import { BookmarkPlus, FileText, Receipt, TrendingDown, TrendingUp } from "lucide-react";
 import { Card } from "@/components/ui/card";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -7,6 +7,7 @@ import { getEntrepriseContext } from "@/lib/dashboard/context";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { DocumentFormDialog } from "@/components/dashboard/documents/document-form-dialog";
 import { calculerTotaux, type LigneDocument } from "@/lib/documents/types";
+import { calculerResumePeriode } from "@/lib/documents/resume-periode";
 import { formatPrix, formatDateCourte } from "@/lib/utils";
 
 export const revalidate = 0;
@@ -67,6 +68,7 @@ export default async function DocumentsPage() {
           <h2 className="font-medium text-foreground">Devis</h2>
           <DocumentFormDialog type="devis" clients={clients ?? []} />
         </div>
+        <ResumePeriodeCarte resume={calculerResumePeriode(documents ?? [], "devis")} libelleEnAttente="En attente de réponse" />
         <ListeDocuments documents={devis} />
       </section>
 
@@ -75,9 +77,43 @@ export default async function DocumentsPage() {
           <h2 className="font-medium text-foreground">Factures</h2>
           <DocumentFormDialog type="facture" clients={clients ?? []} />
         </div>
+        <ResumePeriodeCarte resume={calculerResumePeriode(documents ?? [], "facture")} libelleEnAttente="En attente de paiement" />
         <ListeDocuments documents={factures} />
       </section>
     </div>
+  );
+}
+
+function ResumePeriodeCarte({
+  resume,
+  libelleEnAttente,
+}: {
+  resume: { totalMoisCourantTTC: number; tendancePourcent: number | null; totalEnAttenteTTC: number };
+  libelleEnAttente: string;
+}) {
+  return (
+    <Card className="flex flex-wrap gap-6 p-4">
+      <div>
+        <p className="text-xs text-muted">Ce mois-ci</p>
+        <p className="flex items-center gap-1.5 text-lg font-semibold text-foreground">
+          {formatPrix(resume.totalMoisCourantTTC)}
+          {resume.tendancePourcent !== null && (
+            <span
+              className={`inline-flex items-center gap-0.5 text-xs font-medium ${
+                resume.tendancePourcent >= 0 ? "text-success" : "text-danger"
+              }`}
+            >
+              {resume.tendancePourcent >= 0 ? <TrendingUp className="size-3.5" /> : <TrendingDown className="size-3.5" />}
+              {Math.abs(resume.tendancePourcent)} %
+            </span>
+          )}
+        </p>
+      </div>
+      <div>
+        <p className="text-xs text-muted">{libelleEnAttente}</p>
+        <p className="text-lg font-semibold text-foreground">{formatPrix(resume.totalEnAttenteTTC)}</p>
+      </div>
+    </Card>
   );
 }
 
