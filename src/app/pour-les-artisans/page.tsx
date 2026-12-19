@@ -27,7 +27,7 @@ const ARGUMENTS = [
     icon: BellRing,
     titre: "Moins de rendez-vous manqués",
     description:
-      "Rappels automatiques par e-mail (et SMS en option) avant chaque rendez-vous : fini les créneaux perdus faute de rappel.",
+      "Rappels automatiques par e-mail avant chaque rendez-vous : fini les créneaux perdus faute de rappel.",
   },
   {
     icon: Users2,

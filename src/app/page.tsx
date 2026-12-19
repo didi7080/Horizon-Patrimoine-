@@ -28,7 +28,7 @@ const VALEURS = [
     icon: BellRing,
     titre: "Rappels automatiques",
     description:
-      "E-mail et SMS envoyés avant chaque rendez-vous : jusqu'à 80 % de rendez-vous manqués en moins.",
+      "E-mail envoyé avant chaque rendez-vous : jusqu'à 80 % de rendez-vous manqués en moins.",
   },
   {
     icon: Users2,
