@@ -6,13 +6,16 @@ import { Card } from "@/components/ui/card";
 import { Input } from "@/components/ui/input";
 import { ClientRow } from "@/components/dashboard/client-row";
 import type { Tables } from "@/lib/types/database";
+import type { FinancesClient } from "@/lib/clients/finances";
 
 export function ClientsListe({
   clients,
   nbRdvParClient,
+  financesParClient,
 }: {
   clients: Tables<"clients">[];
   nbRdvParClient: Record<string, number>;
+  financesParClient: Record<string, FinancesClient>;
 }) {
   const [recherche, setRecherche] = useState("");
 
@@ -36,7 +39,14 @@ export function ClientsListe({
 
       <div className="space-y-2">
         {filtres.length > 0 ? (
-          filtres.map((c) => <ClientRow key={c.id} client={c} nbRdv={nbRdvParClient[c.id] ?? 0} />)
+          filtres.map((c) => (
+            <ClientRow
+              key={c.id}
+              client={c}
+              nbRdv={nbRdvParClient[c.id] ?? 0}
+              finances={financesParClient[c.id]}
+            />
+          ))
         ) : (
           <Card className="p-10 text-center text-sm text-muted">
             {clients.length === 0 ? "Vos clients apparaîtront ici après leur première réservation." : "Aucun client ne correspond à cette recherche."}

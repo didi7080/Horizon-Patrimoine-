@@ -12,7 +12,7 @@ import { RappelsClient, type RappelAffiche } from "@/components/dashboard/client
 import { ChantierFormDialog } from "@/components/dashboard/chantiers/chantier-form-dialog";
 import { ChantierCarte } from "@/components/dashboard/chantiers/chantier-carte";
 import { construireHistorique } from "@/lib/clients/historique";
-import { calculerTotaux, type LigneDocument } from "@/lib/documents/types";
+import { calculerFinancesParClient } from "@/lib/clients/finances";
 import { formatPrix } from "@/lib/utils";
 
 export const revalidate = 0;
@@ -29,7 +29,7 @@ export default async function ClientDetailPage({ params }: PageProps<"/dashboard
   const [{ data: documents }, { data: rendezVous }, { data: rappels }, { data: chantiers }] = await Promise.all([
     admin
       .from("documents")
-      .select("id, type, numero, statut, lignes, date_emission, notes")
+      .select("id, client_id, type, numero, statut, lignes, date_emission, notes")
       .eq("client_id", id)
       .eq("entreprise_id", entreprise.id)
       .order("date_emission", { ascending: false }),
@@ -55,13 +55,7 @@ export default async function ClientDetailPage({ params }: PageProps<"/dashboard
 
   const historique = construireHistorique(documents ?? [], rendezVous ?? []);
 
-  const factures = (documents ?? []).filter((d) => d.type === "facture");
-  const totauxFactures = factures.map((f) => calculerTotaux((f.lignes as LigneDocument[] | null) ?? []));
-  const totalFactureTTC = totauxFactures.reduce((s, t) => s + t.totalTTC, 0);
-  const totalImpayeTTC = factures.reduce(
-    (s, f, i) => s + (f.statut === "payee" ? 0 : totauxFactures[i].totalTTC),
-    0,
-  );
+  const finances = calculerFinancesParClient(documents ?? [])[id] ?? { totalTTC: 0, impayeTTC: 0, nbFactures: 0 };
 
   return (
     <div className="max-w-4xl space-y-6">
@@ -97,16 +91,16 @@ export default async function ClientDetailPage({ params }: PageProps<"/dashboard
         <div className="flex flex-wrap gap-6">
           <div>
             <p className="text-xs text-muted">Total facturé</p>
-            <p className="text-lg font-semibold text-foreground">{formatPrix(totalFactureTTC)}</p>
+            <p className="text-lg font-semibold text-foreground">{formatPrix(finances.totalTTC)}</p>
           </div>
           <div>
             <p className="text-xs text-muted">Factures</p>
-            <p className="text-lg font-semibold text-foreground">{factures.length}</p>
+            <p className="text-lg font-semibold text-foreground">{finances.nbFactures}</p>
           </div>
           <div>
             <p className="text-xs text-muted">Impayé</p>
-            <p className={`text-lg font-semibold ${totalImpayeTTC > 0 ? "text-danger" : "text-foreground"}`}>
-              {formatPrix(totalImpayeTTC)}
+            <p className={`text-lg font-semibold ${finances.impayeTTC > 0 ? "text-danger" : "text-foreground"}`}>
+              {formatPrix(finances.impayeTTC)}
             </p>
           </div>
         </div>
