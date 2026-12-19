@@ -18,6 +18,8 @@ const SUGGESTIONS = [
   "Quelles sont les mentions obligatoires sur une facture ?",
   "Crée un devis de 3h de prestation à 45€/h pour M. Dupont",
   "Quel taux de TVA pour des travaux de rénovation ?",
+  "Comment relancer poliment un client qui n'a pas payé sa facture ?",
+  "Comment fixer mon tarif horaire de main d'œuvre ?",
 ];
 
 export function AssistantChat() {
