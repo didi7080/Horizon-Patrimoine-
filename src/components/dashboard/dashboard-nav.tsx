@@ -16,6 +16,7 @@ import {
   Landmark,
   ListChecks,
   Package,
+  PieChart,
   Repeat,
   Settings,
   Smartphone,
@@ -44,6 +45,7 @@ const GROUPES: { titre: string | null; liens: Lien[] }[] = [
     titre: "Pilotage",
     liens: [
       { href: "/dashboard/statistiques", label: "Statistiques", icon: BarChart3 },
+      { href: "/dashboard/rapports", label: "Rapports", icon: PieChart },
       { href: "/dashboard/bilan", label: "Bilan mensuel", icon: FileSpreadsheet },
       { href: "/dashboard/depenses", label: "Dépenses", icon: Wallet },
     ],
