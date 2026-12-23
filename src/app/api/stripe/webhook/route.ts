@@ -6,6 +6,7 @@ import { createAnonClient } from "@/lib/supabase/anon";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { envoyerBienvenue } from "@/lib/notifications/bienvenue";
 import { appliquerRecompenseParrainage } from "@/lib/parrainage";
+import { attribuerPartenaire, enregistrerCommissionPartenaire } from "@/lib/partenaires";
 
 export const runtime = "nodejs";
 
@@ -114,6 +115,7 @@ export async function POST(request: Request) {
       const entrepriseId = invoice.parent?.subscription_details?.metadata?.entreprise_id;
       if (entrepriseId && invoice.amount_paid) {
         await appliquerRecompenseParrainage(entrepriseId, invoice.amount_paid);
+        await enregistrerCommissionPartenaire(entrepriseId, invoice.id, invoice.amount_paid);
       }
       break;
     }
@@ -131,6 +133,7 @@ export async function POST(request: Request) {
           periodeFin,
           subscription.metadata?.plan,
         );
+        await attribuerPartenaire(entrepriseId, subscription.id);
       }
       break;
     }

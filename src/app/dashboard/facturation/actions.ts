@@ -68,6 +68,7 @@ export async function demarrerAbonnement(planChoisi?: Plan, intervalle: Interval
       customer: abonnement?.stripe_customer_id ?? undefined,
       customer_email: abonnement?.stripe_customer_id ? undefined : (user?.email ?? undefined),
       client_reference_id: entreprise.id,
+      allow_promotion_codes: true,
       subscription_data: { metadata: { entreprise_id: entreprise.id, plan } },
       metadata: { entreprise_id: entreprise.id, plan },
       success_url: `${base}/dashboard/reglages?abonnement=succes`,

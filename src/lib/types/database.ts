@@ -612,6 +612,7 @@ export type Database = {
           numero_tva: string | null
           parrainage_recompense_le: string | null
           parraine_par_id: string | null
+          partenaire_id: string | null
           recap_actif: boolean
           recap_avis_actif: boolean
           recap_depenses_actif: boolean
@@ -663,6 +664,7 @@ export type Database = {
           numero_tva?: string | null
           parrainage_recompense_le?: string | null
           parraine_par_id?: string | null
+          partenaire_id?: string | null
           recap_actif?: boolean
           recap_avis_actif?: boolean
           recap_depenses_actif?: boolean
@@ -713,6 +715,7 @@ export type Database = {
           numero_tva?: string | null
           parrainage_recompense_le?: string | null
           parraine_par_id?: string | null
+          partenaire_id?: string | null
           recap_actif?: boolean
           recap_avis_actif?: boolean
           recap_depenses_actif?: boolean
@@ -739,6 +742,13 @@ export type Database = {
             columns: ["parraine_par_id"]
             isOneToOne: false
             referencedRelation: "entreprises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "entreprises_partenaire_id_fkey"
+            columns: ["partenaire_id"]
+            isOneToOne: false
+            referencedRelation: "partenaires"
             referencedColumns: ["id"]
           },
         ]
@@ -1304,6 +1314,77 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      partenaire_versements: {
+        Row: {
+          created_at: string
+          entreprise_id: string
+          id: string
+          montant_du_cents: number
+          partenaire_id: string
+          stripe_invoice_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          created_at?: string
+          entreprise_id: string
+          id?: string
+          montant_du_cents: number
+          partenaire_id: string
+          stripe_invoice_id: string
+        }
+        Update: {
+          created_at?: string
+          entreprise_id?: string
+          id?: string
+          montant_du_cents?: number
+          partenaire_id?: string
+          stripe_invoice_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "partenaire_versements_entreprise_id_fkey"
+            columns: ["entreprise_id"]
+            isOneToOne: false
+            referencedRelation: "entreprises"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "partenaire_versements_partenaire_id_fkey"
+            columns: ["partenaire_id"]
+            isOneToOne: false
+            referencedRelation: "partenaires"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      partenaires: {
+        Row: {
+          actif: boolean
+          code_promo: string
+          commission_pourcent: number
+          created_at: string
+          id: string
+          nom: string
+        }
+        ComputedFields: never
+        Insert: {
+          actif?: boolean
+          code_promo: string
+          commission_pourcent: number
+          created_at?: string
+          id?: string
+          nom: string
+        }
+        Update: {
+          actif?: boolean
+          code_promo?: string
+          commission_pourcent?: number
+          created_at?: string
+          id?: string
+          nom?: string
+        }
+        Relationships: []
       }
       photos_compte_rendu: {
         Row: {
@@ -2028,6 +2109,7 @@ export type Database = {
               numero_tva: string | null
               parrainage_recompense_le: string | null
               parraine_par_id: string | null
+              partenaire_id: string | null
               recap_actif: boolean
               recap_avis_actif: boolean
               recap_depenses_actif: boolean
@@ -2097,6 +2179,7 @@ export type Database = {
               numero_tva: string | null
               parrainage_recompense_le: string | null
               parraine_par_id: string | null
+              partenaire_id: string | null
               recap_actif: boolean
               recap_avis_actif: boolean
               recap_depenses_actif: boolean
@@ -2166,6 +2249,7 @@ export type Database = {
           numero_tva: string | null
           parrainage_recompense_le: string | null
           parraine_par_id: string | null
+          partenaire_id: string | null
           recap_actif: boolean
           recap_avis_actif: boolean
           recap_depenses_actif: boolean

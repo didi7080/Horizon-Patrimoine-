@@ -95,6 +95,7 @@ export async function creerSessionEssaiAvecCarte(params: {
     customer_email: params.email ?? undefined,
     client_reference_id: params.entrepriseId,
     payment_method_collection: "always",
+    allow_promotion_codes: true,
     subscription_data: {
       trial_period_days: 14,
       metadata: { entreprise_id: params.entrepriseId, plan: params.plan },
