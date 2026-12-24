@@ -2,13 +2,14 @@
 
 import { useId, useState } from "react";
 import type { PointMensuel } from "@/lib/rapports/calculs";
+import { formatPrix } from "@/lib/utils";
 
 const HAUTEUR = 160;
 const LARGEUR_BARRE = 22;
 const ESPACE = 10;
 
 /** Barres empilées (encaissé en bas, en attente au-dessus) par mois, sur le modèle de ReservationsChart. */
-export function BarresEmpilees({ points, formatValeur }: { points: PointMensuel[]; formatValeur: (v: number) => string }) {
+export function BarresEmpilees({ points }: { points: PointMensuel[] }) {
   const [survole, setSurvole] = useState<number | null>(null);
   const idTitre = useId();
 
@@ -73,8 +74,8 @@ export function BarresEmpilees({ points, formatValeur }: { points: PointMensuel[
       {survole !== null && (
         <div className="pointer-events-none absolute left-2 top-0 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs shadow-sm">
           <p className="font-medium text-foreground">{points[survole].label}</p>
-          <p className="text-success">Encaissé : {formatValeur(points[survole].encaisseTTC)}</p>
-          <p className="text-warning">En attente : {formatValeur(points[survole].factureTTC - points[survole].encaisseTTC)}</p>
+          <p className="text-success">Encaissé : {formatPrix(points[survole].encaisseTTC)}</p>
+          <p className="text-warning">En attente : {formatPrix(points[survole].factureTTC - points[survole].encaisseTTC)}</p>
         </div>
       )}
     </div>

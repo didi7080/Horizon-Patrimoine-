@@ -1,13 +1,14 @@
 "use client";
 
 import { useId } from "react";
+import { formatPrix } from "@/lib/utils";
 
 const COULEURS = ["#2563eb", "#f97316", "#eab308", "#16a34a", "#8b5cf6", "#64748b"];
 
 export type PartDonut = { label: string; valeur: number };
 
 /** Donut chart maison (cercle + stroke-dasharray) : pas de dépendance externe, cohérent avec ReservationsChart. */
-export function DonutChart({ parts, formatValeur }: { parts: PartDonut[]; formatValeur: (v: number) => string }) {
+export function DonutChart({ parts }: { parts: PartDonut[] }) {
   const idTitre = useId();
   const total = parts.reduce((s, p) => s + p.valeur, 0);
   const rayon = 70;
@@ -29,7 +30,7 @@ export function DonutChart({ parts, formatValeur }: { parts: PartDonut[]; format
   return (
     <div className="flex flex-wrap items-center gap-6">
       <svg role="img" aria-labelledby={idTitre} width={taille} height={taille} viewBox={`0 0 ${taille} ${taille}`}>
-        <title id={idTitre}>Répartition : {parts.map((p) => `${p.label} ${formatValeur(p.valeur)}`).join(", ")}</title>
+        <title id={idTitre}>Répartition : {parts.map((p) => `${p.label} ${formatPrix(p.valeur)}`).join(", ")}</title>
         <g transform={`rotate(-90 ${centre} ${centre})`}>
           {parts.map((p, i) => {
             const fraction = p.valeur / total;
@@ -51,7 +52,7 @@ export function DonutChart({ parts, formatValeur }: { parts: PartDonut[]; format
           })}
         </g>
         <text x={centre} y={centre} textAnchor="middle" dominantBaseline="middle" className="fill-foreground text-sm font-semibold">
-          {formatValeur(total)}
+          {formatPrix(total)}
         </text>
       </svg>
       <ul className="space-y-1.5 text-sm">
@@ -59,7 +60,7 @@ export function DonutChart({ parts, formatValeur }: { parts: PartDonut[]; format
           <li key={p.label} className="flex items-center gap-2">
             <span className="size-2.5 shrink-0 rounded-full" style={{ backgroundColor: COULEURS[i % COULEURS.length] }} />
             <span className="text-foreground">{p.label}</span>
-            <span className="text-muted">{formatValeur(p.valeur)}</span>
+            <span className="text-muted">{formatPrix(p.valeur)}</span>
           </li>
         ))}
       </ul>

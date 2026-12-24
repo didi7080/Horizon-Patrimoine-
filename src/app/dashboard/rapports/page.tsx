@@ -88,20 +88,17 @@ export default async function RapportsPage({ searchParams }: PageProps<"/dashboa
         <div className="mb-4 flex items-center gap-2 text-sm font-medium text-foreground">
           <BarChart3 className="size-4 text-brand" /> Facturé par mois — 12 derniers mois
         </div>
-        <BarresEmpilees points={rapport.parMois} formatValeur={formatPrix} />
+        <BarresEmpilees points={rapport.parMois} />
       </Card>
 
       <div className="grid gap-4 lg:grid-cols-2">
         <Card className="p-5">
           <p className="mb-4 text-sm font-medium text-foreground">Chiffre d&apos;affaires par client</p>
-          <DonutChart parts={rapport.parClient.map((c) => ({ label: c.nom, valeur: c.montantTTC }))} formatValeur={formatPrix} />
+          <DonutChart parts={rapport.parClient.map((c) => ({ label: c.nom, valeur: c.montantTTC }))} />
         </Card>
         <Card className="p-5">
           <p className="mb-4 text-sm font-medium text-foreground">Dépenses par catégorie</p>
-          <DonutChart
-            parts={rapport.parCategorieDepense.map((c) => ({ label: c.categorie, valeur: c.montantCents }))}
-            formatValeur={formatPrix}
-          />
+          <DonutChart parts={rapport.parCategorieDepense.map((c) => ({ label: c.categorie, valeur: c.montantCents }))} />
         </Card>
       </div>
 
