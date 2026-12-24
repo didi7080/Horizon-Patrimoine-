@@ -7,7 +7,10 @@ export function urlAutorisationGoogle(redirectUri: string, state: string): strin
   url.searchParams.set("client_id", process.env.GOOGLE_CLIENT_ID!);
   url.searchParams.set("redirect_uri", redirectUri);
   url.searchParams.set("response_type", "code");
-  url.searchParams.set("scope", "https://www.googleapis.com/auth/calendar.events");
+  url.searchParams.set(
+    "scope",
+    "https://www.googleapis.com/auth/calendar.events https://www.googleapis.com/auth/calendar.freebusy",
+  );
   url.searchParams.set("access_type", "offline");
   url.searchParams.set("prompt", "consent");
   url.searchParams.set("state", state);
@@ -64,6 +67,37 @@ export async function rafraichirJetonAcces(refreshToken: string): Promise<string
     if (!res.ok) return null;
     const data = await res.json();
     return data.access_token ?? null;
+  } catch {
+    return null;
+  }
+}
+
+export type PeriodeOccupee = { start: string; end: string };
+
+/**
+ * Créneaux occupés sur l'agenda Google principal du salarié, entre timeMin et
+ * timeMax (API freebusy, dédiée à ce calcul — gère les événements récurrents
+ * sans avoir à les lister un par un). Renvoie null en cas d'échec (jeton
+ * expiré, scope insuffisant pour une connexion antérieure à cette
+ * fonctionnalité, Google indisponible...) : à l'appelant de ne jamais bloquer
+ * une réservation à cause de ça, seulement de renoncer au filtrage.
+ */
+export async function creneauxOccupesGoogle(
+  refreshToken: string,
+  timeMin: string,
+  timeMax: string,
+): Promise<PeriodeOccupee[] | null> {
+  const accessToken = await rafraichirJetonAcces(refreshToken);
+  if (!accessToken) return null;
+  try {
+    const res = await fetch("https://www.googleapis.com/calendar/v3/freeBusy", {
+      method: "POST",
+      headers: { Authorization: `Bearer ${accessToken}`, "Content-Type": "application/json" },
+      body: JSON.stringify({ timeMin, timeMax, items: [{ id: "primary" }] }),
+    });
+    if (!res.ok) return null;
+    const data = await res.json();
+    return data.calendars?.primary?.busy ?? null;
   } catch {
     return null;
   }

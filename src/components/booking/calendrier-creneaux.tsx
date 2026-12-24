@@ -15,7 +15,7 @@ import {
 } from "date-fns";
 import { fr } from "date-fns/locale";
 import { ChevronLeft, ChevronRight, Loader2 } from "lucide-react";
-import { createClient } from "@/lib/supabase/client";
+import { creneauxDisponibles } from "@/lib/booking/disponibilites";
 import { cn } from "@/lib/utils";
 
 export type Creneau = { debut: string; fin: string; salarie_id: string; salarie_nom: string };
@@ -61,7 +61,6 @@ export function CalendrierCreneaux({
   creneauChoisi: Creneau | null;
   onChoisir: (creneau: Creneau) => void;
 }) {
-  const supabase = useMemo(() => createClient(), []);
   const aujourdhui = useMemo(() => startOfDay(new Date()), []);
   const dateLimite = useMemo(() => addDays(aujourdhui, fenetreMaxJours), [aujourdhui, fenetreMaxJours]);
 
@@ -80,32 +79,30 @@ export function CalendrierCreneaux({
     const from = moisAffiche < aujourdhui ? aujourdhui : moisAffiche;
     const to = endOfMonth(moisAffiche);
 
-    supabase
-      .rpc("creneaux_disponibles", {
-        p_prestation: prestationId,
-        p_salarie: salarieId as string,
-        p_from: format(from, "yyyy-MM-dd"),
-        p_to: format(to, "yyyy-MM-dd"),
-      })
-      .then(({ data, error }) => {
-        if (annule) return;
-        if (error) {
-          setErreur("Impossible de charger les disponibilités pour le moment.");
-          setCreneauxParMois(new Map());
-        } else {
-          const map = new Map<string, Creneau[]>();
-          for (const c of (data ?? []) as Creneau[]) {
-            const cle = cleJourCreneau(c.debut);
-            if (!map.has(cle)) map.set(cle, []);
-            map.get(cle)!.push(c);
-          }
-          setCreneauxParMois(map);
-          setDateChoisie((precedente) =>
-            precedente && map.has(precedente) ? precedente : (Array.from(map.keys()).sort()[0] ?? null),
-          );
+    creneauxDisponibles({
+      prestationId,
+      salarieId: salarieId as string,
+      from: format(from, "yyyy-MM-dd"),
+      to: format(to, "yyyy-MM-dd"),
+    }).then((resultat) => {
+      if (annule) return;
+      if (!resultat.ok) {
+        setErreur(resultat.erreur);
+        setCreneauxParMois(new Map());
+      } else {
+        const map = new Map<string, Creneau[]>();
+        for (const c of resultat.creneaux) {
+          const cle = cleJourCreneau(c.debut);
+          if (!map.has(cle)) map.set(cle, []);
+          map.get(cle)!.push(c);
         }
-        setChargement(false);
-      });
+        setCreneauxParMois(map);
+        setDateChoisie((precedente) =>
+          precedente && map.has(precedente) ? precedente : (Array.from(map.keys()).sort()[0] ?? null),
+        );
+      }
+      setChargement(false);
+    });
 
     return () => {
       annule = true;
