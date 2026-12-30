@@ -12,7 +12,7 @@ import { InviteMembreDialog } from "@/components/dashboard/invite-membre-dialog"
 import { IcalLinkButton } from "@/components/dashboard/ical-link-button";
 import { GoogleCalendarButton } from "@/components/dashboard/google-calendar-button";
 import { GoogleCalendarStatut } from "@/components/dashboard/google-calendar-statut";
-import { initiales } from "@/lib/utils";
+import { initiales, formatDuree } from "@/lib/utils";
 import { getEntrepriseContext, planActuelEntreprise } from "@/lib/dashboard/context";
 import { createClient } from "@/lib/supabase/server";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -55,6 +55,32 @@ export default async function EquipePage() {
       .eq("entreprise_id", entreprise.id)
       .order("created_at"),
   ]);
+
+  const salarieIds = (salaries ?? []).map((s) => s.id);
+  const [{ data: rdvTermines }, { data: pointagesTermines }] = await Promise.all([
+    supabase
+      .from("rendez_vous")
+      .select("salarie_id, debut_reel, fin_reel")
+      .eq("entreprise_id", entreprise.id)
+      .not("salarie_id", "is", null)
+      .not("debut_reel", "is", null)
+      .not("fin_reel", "is", null),
+    salarieIds.length > 0
+      ? supabase.from("pointages_chantier").select("salarie_id, debut, fin").in("salarie_id", salarieIds).not("fin", "is", null)
+      : Promise.resolve({ data: [] as { salarie_id: string; debut: string; fin: string | null }[] }),
+  ]);
+
+  const minutesParSalarie = new Map<string, number>();
+  for (const r of rdvTermines ?? []) {
+    if (!r.salarie_id || !r.debut_reel || !r.fin_reel) continue;
+    const minutes = Math.round((new Date(r.fin_reel).getTime() - new Date(r.debut_reel).getTime()) / 60_000);
+    minutesParSalarie.set(r.salarie_id, (minutesParSalarie.get(r.salarie_id) ?? 0) + minutes);
+  }
+  for (const p of pointagesTermines ?? []) {
+    if (!p.fin) continue;
+    const minutes = Math.round((new Date(p.fin).getTime() - new Date(p.debut).getTime()) / 60_000);
+    minutesParSalarie.set(p.salarie_id, (minutesParSalarie.get(p.salarie_id) ?? 0) + minutes);
+  }
 
   const admin = createAdminClient();
   const membresAvecEmail = await Promise.all(
@@ -149,6 +175,11 @@ export default async function EquipePage() {
                     </div>
                     {p.email && <p className="text-sm text-muted">{p.email}</p>}
                     {p.salarie?.fonction && <p className="text-sm text-muted">{p.salarie.fonction}</p>}
+                    {p.salarie && (minutesParSalarie.get(p.salarie.id) ?? 0) > 0 && (
+                      <p className="text-sm text-muted-foreground">
+                        Total travaillé : {formatDuree(minutesParSalarie.get(p.salarie.id) ?? 0)}
+                      </p>
+                    )}
                   </div>
                 </div>
                 <div className="flex flex-wrap gap-2">
@@ -196,6 +227,12 @@ export default async function EquipePage() {
                     Horaires de travail
                   </p>
                   <HorairesEditor salarieId={p.salarie.id} horaires={p.salarie.horaires} />
+                  {p.salarie.notes && (
+                    <>
+                      <p className="mb-2 mt-4 text-xs font-semibold uppercase tracking-wide text-muted-foreground">Notes</p>
+                      <p className="rounded-md bg-surface p-3 text-sm text-foreground">{p.salarie.notes}</p>
+                    </>
+                  )}
                 </>
               )}
             </Card>

@@ -1536,6 +1536,49 @@ export type Database = {
           },
         ]
       }
+      pointages_chantier: {
+        Row: {
+          chantier_id: string
+          created_at: string
+          debut: string
+          fin: string | null
+          id: string
+          salarie_id: string
+        }
+        ComputedFields: never
+        Insert: {
+          chantier_id: string
+          created_at?: string
+          debut?: string
+          fin?: string | null
+          id?: string
+          salarie_id: string
+        }
+        Update: {
+          chantier_id?: string
+          created_at?: string
+          debut?: string
+          fin?: string | null
+          id?: string
+          salarie_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "pointages_chantier_chantier_id_fkey"
+            columns: ["chantier_id"]
+            isOneToOne: false
+            referencedRelation: "chantiers"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "pointages_chantier_salarie_id_fkey"
+            columns: ["salarie_id"]
+            isOneToOne: false
+            referencedRelation: "salaries"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       prestation_salaries: {
         Row: {
           prestation_id: string
@@ -1957,6 +2000,7 @@ export type Database = {
           ical_token: string
           id: string
           nom: string
+          notes: string | null
           profile_id: string | null
         }
         ComputedFields: never
@@ -1971,6 +2015,7 @@ export type Database = {
           ical_token?: string
           id?: string
           nom: string
+          notes?: string | null
           profile_id?: string | null
         }
         Update: {
@@ -1984,6 +2029,7 @@ export type Database = {
           ical_token?: string
           id?: string
           nom?: string
+          notes?: string | null
           profile_id?: string | null
         }
         Relationships: [

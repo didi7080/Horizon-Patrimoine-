@@ -486,20 +486,21 @@ export async function enregistrerSalarie(formData: FormData): Promise<Resultat> 
     const nom = String(formData.get("nom") ?? "").trim();
     const fonction = String(formData.get("fonction") ?? "").trim();
     const couleur = String(formData.get("couleur") ?? "#2563eb");
+    const notes = String(formData.get("notes") ?? "").trim();
 
     if (!nom) throw new Error("Le nom est requis.");
 
     if (id) {
       const { error } = await supabase
         .from("salaries")
-        .update({ nom, fonction: fonction || null, couleur })
+        .update({ nom, fonction: fonction || null, couleur, notes: notes || null })
         .eq("id", id)
         .eq("entreprise_id", entreprise.id);
       if (error) throw new Error(error.message);
     } else {
       const { error } = await supabase
         .from("salaries")
-        .insert({ entreprise_id: entreprise.id, nom, fonction: fonction || null, couleur });
+        .insert({ entreprise_id: entreprise.id, nom, fonction: fonction || null, couleur, notes: notes || null });
       if (error) throw new Error(error.message);
     }
 

@@ -6,6 +6,7 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import { Textarea } from "@/components/ui/textarea";
 import {
   Dialog,
   DialogContent,
@@ -64,6 +65,10 @@ export function SalarieFormDialog({ salarie }: { salarie?: Tables<"salaries"> })
           <div className="space-y-1.5">
             <Label htmlFor="fonction">Fonction</Label>
             <Input id="fonction" name="fonction" defaultValue={salarie?.fonction ?? ""} />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="notes">Notes</Label>
+            <Textarea id="notes" name="notes" defaultValue={salarie?.notes ?? ""} rows={3} placeholder="Observations sur ce salarié…" />
           </div>
           <div className="space-y-1.5">
             <Label>Couleur dans l’agenda</Label>

@@ -6,6 +6,7 @@ import { Badge } from "@/components/ui/badge";
 import { StatutBadge } from "@/components/statut-badge";
 import { ChantierFormDialog } from "@/components/dashboard/chantiers/chantier-form-dialog";
 import { EtapesChantier } from "@/components/dashboard/chantiers/etapes-chantier";
+import { PointageChantier } from "@/components/dashboard/chantiers/pointage-chantier";
 import { ComptesRendusChantier } from "@/components/dashboard/chantiers/comptes-rendus-chantier";
 import { LierExistant } from "@/components/dashboard/chantiers/lier-existant";
 import { StatutChantierBoutons } from "@/components/dashboard/chantiers/statut-chantier-boutons";
@@ -29,7 +30,7 @@ const LABEL_STATUT_DOCUMENT: Record<string, { label: string; variant: "success" 
 
 export default async function ChantierPage({ params }: PageProps<"/dashboard/chantiers/[id]">) {
   const { id } = await params;
-  const { entreprise } = await getEntrepriseContext();
+  const { entreprise, userId } = await getEntrepriseContext();
   const supabase = await createClient();
 
   const { data: chantier } = await supabase
@@ -42,8 +43,16 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
 
   const admin = createAdminClient();
 
-  const [{ data: etapes }, { data: comptesRendus }, { data: rdvLies }, { data: rdvDelies }, { data: clients }, { data: salaries }] =
-    await Promise.all([
+  const [
+    { data: etapes },
+    { data: comptesRendus },
+    { data: rdvLies },
+    { data: rdvDelies },
+    { data: clients },
+    { data: salaries },
+    { data: pointages },
+    { data: monSalarie },
+  ] = await Promise.all([
     supabase.from("etapes_chantier").select("*").eq("chantier_id", id).order("ordre"),
     supabase.from("comptes_rendus_chantier").select("*").eq("chantier_id", id).order("created_at", { ascending: false }),
     supabase
@@ -61,6 +70,8 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
       .limit(20),
     supabase.from("clients").select("id, nom").eq("entreprise_id", entreprise.id).order("nom"),
     supabase.from("salaries").select("id, nom").eq("entreprise_id", entreprise.id).eq("actif", true).order("nom"),
+    supabase.from("pointages_chantier").select("id, debut, fin, salarie_id, salaries(nom)").eq("chantier_id", id).order("debut"),
+    supabase.from("salaries").select("id").eq("entreprise_id", entreprise.id).eq("profile_id", userId).maybeSingle(),
   ]);
 
   // Les tables `documents` et `materiel_catalogue` n'ont aucune policy RLS pour les
@@ -148,6 +159,10 @@ export default async function ChantierPage({ params }: PageProps<"/dashboard/cha
           )}
         </div>
         {chantier.notes && <p className="rounded-md bg-surface p-3 text-sm text-foreground">{chantier.notes}</p>}
+      </Card>
+
+      <Card className="p-5">
+        <PointageChantier chantierId={chantier.id} pointages={pointages ?? []} monSalarieId={monSalarie?.id ?? null} />
       </Card>
 
       <Card className="p-5">

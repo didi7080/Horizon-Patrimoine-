@@ -358,3 +358,45 @@ export async function lierDocumentChantier(documentId: string, chantierId: strin
     return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
   }
 }
+
+export async function demarrerPointageChantier(chantierId: string): Promise<Resultat> {
+  try {
+    const supabase = await createClient();
+    const {
+      data: { user },
+    } = await supabase.auth.getUser();
+    if (!user) throw new Error("Non authentifié.");
+
+    const { data: monSalarie } = await supabase.from("salaries").select("id").eq("profile_id", user.id).maybeSingle();
+    if (!monSalarie) throw new Error("Aucune fiche salarié n'est associée à votre compte.");
+
+    const { data: enCours } = await supabase
+      .from("pointages_chantier")
+      .select("id")
+      .eq("salarie_id", monSalarie.id)
+      .is("fin", null)
+      .maybeSingle();
+    if (enCours) throw new Error("Un chronomètre est déjà en cours sur un autre chantier.");
+
+    const { error } = await supabase.from("pointages_chantier").insert({ chantier_id: chantierId, salarie_id: monSalarie.id });
+    if (error) throw new Error(error.message);
+
+    revalidatePath(`/dashboard/chantiers/${chantierId}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
+
+export async function arreterPointageChantier(pointageId: string, chantierId: string): Promise<Resultat> {
+  try {
+    const supabase = await createClient();
+    const { error } = await supabase.from("pointages_chantier").update({ fin: new Date().toISOString() }).eq("id", pointageId);
+    if (error) throw new Error(error.message);
+
+    revalidatePath(`/dashboard/chantiers/${chantierId}`);
+    return { ok: true };
+  } catch (err) {
+    return { ok: false, erreur: err instanceof Error ? err.message : "Une erreur est survenue." };
+  }
+}
