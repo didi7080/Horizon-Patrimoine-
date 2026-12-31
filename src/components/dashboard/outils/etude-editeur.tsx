@@ -1,9 +1,9 @@
 "use client";
 
-import { useMemo, useState, useTransition } from "react";
+import { useEffect, useMemo, useRef, useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { toast } from "sonner";
-import { Loader2, Plus, Save, Trash2 } from "lucide-react";
+import { AlertTriangle, Check, Loader2, Plus, Save, Trash2 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
@@ -116,6 +116,8 @@ export function EtudeEditeur({
   const [pending, startTransition] = useTransition();
   const [pendingStatut, startTransitionStatut] = useTransition();
   const [erreur, setErreur] = useState<string | null>(null);
+  const [modifie, setModifie] = useState(false);
+  const premierRendu = useRef(true);
 
   const nomLigne = moduleLabelLigne?.trim() || "Ligne";
 
@@ -171,7 +173,7 @@ export function EtudeEditeur({
     setMateriel((m) => m.filter((_, i) => i !== index));
   }
 
-  function enregistrer() {
+  function sauvegarder(silencieux: boolean) {
     setErreur(null);
     let champsAEnregistrer: Record<string, string | number | boolean> | undefined;
     let lignesAEnregistrer: LigneEtude[] | undefined;
@@ -204,10 +206,31 @@ export function EtudeEditeur({
         setErreur(resultat.erreur);
         return;
       }
-      toast.success("Étude enregistrée");
-      router.refresh();
+      setModifie(false);
+      if (!silencieux) {
+        toast.success("Étude enregistrée");
+        router.refresh();
+      }
     });
   }
+
+  // Enregistrement automatique : dès qu'un champ change, on attend une courte pause
+  // dans la saisie avant de sauvegarder en silence, pour ne pas dépendre d'un clic
+  // en bas de page qu'on peut oublier (coupure réseau, appel client, etc. sur chantier).
+  useEffect(() => {
+    if (premierRendu.current) {
+      premierRendu.current = false;
+      return;
+    }
+    setModifie(true);
+  }, [valeurs, lignes, materiel, synthese]);
+
+  useEffect(() => {
+    if (!modifie) return;
+    const minuteur = setTimeout(() => sauvegarder(true), 1500);
+    return () => clearTimeout(minuteur);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modifie, valeurs, lignes, materiel, synthese]);
 
   function basculerStatut() {
     const nouveauStatut = statut === "termine" ? "brouillon" : "termine";
@@ -224,10 +247,25 @@ export function EtudeEditeur({
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
-        <Badge variant={statut === "termine" ? "success" : "neutral"}>
-          {statut === "termine" ? "Terminée" : "Brouillon"}
-        </Badge>
+      <div className="flex flex-wrap items-center justify-between gap-2">
+        <div className="flex items-center gap-2">
+          <Badge variant={statut === "termine" ? "success" : "neutral"}>
+            {statut === "termine" ? "Terminée" : "Brouillon"}
+          </Badge>
+          <span className="flex items-center gap-1 text-xs text-muted">
+            {pending ? (
+              <>
+                <Loader2 className="size-3 animate-spin" /> Enregistrement…
+              </>
+            ) : modifie ? (
+              "Modifications non enregistrées…"
+            ) : (
+              <>
+                <Check className="size-3 text-success" /> Enregistré
+              </>
+            )}
+          </span>
+        </div>
         <Button type="button" variant="outline" size="sm" onClick={basculerStatut} disabled={pendingStatut}>
           {pendingStatut && <Loader2 className="size-3.5 animate-spin" />}
           {statut === "termine" ? "Repasser en brouillon" : "Marquer comme terminée"}
@@ -244,13 +282,14 @@ export function EtudeEditeur({
           </div>
 
           {lignes.length > 0 ? (
-            <div className="overflow-x-auto">
+            <>
+            <div className="hidden overflow-x-auto sm:block">
               <table className="w-full text-sm">
                 <thead>
                   <tr className="border-b border-border text-left text-muted">
                     <th className="py-1.5 pr-2">{nomLigne}</th>
                     {moduleChamps.map((champ) => (
-                      <th key={champ.id} className="py-1.5 pr-2">
+                      <th key={champ.id} className="py-1.5 pr-2" title={champ.aide || undefined}>
                         {champ.label} {champ.unite && <span className="font-normal">({champ.unite})</span>}
                       </th>
                     ))}
@@ -289,11 +328,12 @@ export function EtudeEditeur({
                               ) : (
                                 <span
                                   className={cn(
-                                    "inline-flex items-center gap-1.5 rounded px-1.5 py-0.5 font-medium text-foreground",
+                                    "inline-flex items-center gap-1 rounded px-1.5 py-0.5 font-medium text-foreground",
                                     statutFormule === "ok" && "bg-success-light text-success",
                                     statutFormule === "alerte" && "bg-danger-light text-danger",
                                   )}
                                 >
+                                  {statutFormule === "alerte" && <AlertTriangle className="size-3" />}
                                   {resultat?.valeur !== undefined && Number.isFinite(resultat.valeur)
                                     ? resultat.valeur.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 })
                                     : "—"}
@@ -326,6 +366,81 @@ export function EtudeEditeur({
                 </tfoot>
               </table>
             </div>
+
+            <div className="space-y-3 sm:hidden">
+              {lignes.map((ligne, index) => {
+                const resultatsLigne = resultatsParLigne[index] ?? [];
+                return (
+                  <div key={ligne.id} className="space-y-3 rounded-lg border border-border p-3">
+                    <div className="flex items-center gap-2">
+                      <Input value={ligne.nom} onChange={(e) => modifierNomLigne(index, e.target.value)} className="flex-1" />
+                      <Button type="button" variant="ghost" size="sm" onClick={() => supprimerLigneEtude(index)}>
+                        <Trash2 className="size-4 text-destructive" />
+                      </Button>
+                    </div>
+                    <div className="grid grid-cols-2 gap-3">
+                      {moduleChamps.map((champ) => (
+                        <div key={champ.id} className="space-y-1">
+                          <Label className="text-xs text-muted">
+                            {champ.label} {champ.unite && <span>({champ.unite})</span>}
+                          </Label>
+                          <CelluleChamp
+                            champ={champ}
+                            valeur={ligne.valeurs[champ.id] ?? (champ.defaut !== undefined ? String(champ.defaut) : "")}
+                            onChange={(valeur) => modifierValeurLigne(index, champ.id, valeur)}
+                          />
+                        </div>
+                      ))}
+                    </div>
+                    {resultatsLigne.length > 0 && (
+                      <div className="flex flex-wrap gap-2 border-t border-border pt-3">
+                        {resultatsLigne.map((resultat, indexFormule) => {
+                          const formule = moduleFormules[indexFormule];
+                          const statutFormule = resultat?.valeur !== undefined ? statutSeuil(resultat.valeur, formule.seuil) : null;
+                          return (
+                            <span
+                              key={formule.id}
+                              className={cn(
+                                "inline-flex items-center gap-1 rounded-md px-2 py-1 text-xs",
+                                statutFormule === "ok" && "bg-success-light text-success",
+                                statutFormule === "alerte" && "bg-danger-light text-danger",
+                                !statutFormule && "bg-surface text-foreground",
+                              )}
+                            >
+                              {statutFormule === "alerte" && <AlertTriangle className="size-3" />}
+                              <span>{formule.label} :</span>
+                              <span className="font-medium">
+                                {resultat?.erreur
+                                  ? resultat.erreur
+                                  : resultat?.valeur !== undefined && Number.isFinite(resultat.valeur)
+                                    ? resultat.valeur.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 })
+                                    : "—"}
+                              </span>
+                              {formule.unite && !resultat?.erreur && <span>{formule.unite}</span>}
+                            </span>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              })}
+              {totauxFormules.some((t) => t.total !== undefined) && (
+                <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface p-3 text-sm">
+                  <span className="font-semibold text-foreground">Total</span>
+                  <div className="flex flex-wrap gap-x-3 gap-y-1">
+                    {totauxFormules.map(({ formule, total }) => (
+                      <span key={formule.id} className="font-medium text-foreground">
+                        {formule.label} :{" "}
+                        {total !== undefined ? total.toLocaleString("fr-FR", { maximumFractionDigits: formule.decimales ?? 2 }) : "—"}{" "}
+                        <span className="font-normal text-muted">{formule.unite}</span>
+                      </span>
+                    ))}
+                  </div>
+                </div>
+              )}
+            </div>
+            </>
           ) : (
             <p className="text-sm text-muted">
               Aucune ligne pour le moment. Cliquez sur « Ajouter » ci-dessus pour commencer — vous pourrez en
@@ -505,7 +620,7 @@ export function EtudeEditeur({
 
       {erreur && <p className="text-sm text-destructive">{erreur}</p>}
 
-      <Button type="button" onClick={enregistrer} disabled={pending}>
+      <Button type="button" onClick={() => sauvegarder(false)} disabled={pending}>
         {pending ? <Loader2 className="size-4 animate-spin" /> : <Save className="size-4" />}
         Enregistrer l’étude
       </Button>
