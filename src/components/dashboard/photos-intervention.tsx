@@ -1,10 +1,11 @@
 "use client";
 
-import { useRef, useState, useTransition } from "react";
+import { useState, useTransition } from "react";
 import { Camera, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { useHorsConnexion } from "@/lib/hooks/hors-connexion";
+import { useCapturePhoto } from "@/lib/hooks/capture-photo";
 import { obtenirPosition, tamponnerPhoto } from "@/lib/photos/tampon";
 import {
   ajouterPhotoIntervention,
@@ -26,8 +27,6 @@ export function PhotosIntervention({
   const [photos, setPhotos] = useState<PhotoAffichee[] | null>(null);
   const [chargement, setChargement] = useState(false);
   const [pending, startTransition] = useTransition();
-  const inputAvantRef = useRef<HTMLInputElement>(null);
-  const inputApresRef = useRef<HTMLInputElement>(null);
   const horsConnexion = useHorsConnexion();
 
   async function ouvrir() {
@@ -63,6 +62,19 @@ export function PhotosIntervention({
       setPhotos(miseAJour);
     });
   }
+
+  const {
+    inputRef: inputAvantRef,
+    declencher: declencherAvant,
+    gererChangementInput: gererChangementAvant,
+    enAttente: enAttenteAvant,
+  } = useCapturePhoto((fichier: File) => envoyerPhoto("avant", fichier));
+  const {
+    inputRef: inputApresRef,
+    declencher: declencherApres,
+    gererChangementInput: gererChangementApres,
+    enAttente: enAttenteApres,
+  } = useCapturePhoto((fichier: File) => envoyerPhoto("apres", fichier));
 
   function retirer(photoId: string) {
     startTransition(async () => {
@@ -136,11 +148,7 @@ export function PhotosIntervention({
                     accept="image/*"
                     capture="environment"
                     className="hidden"
-                    onChange={(e) => {
-                      const fichier = e.target.files?.[0];
-                      if (fichier) envoyerPhoto("avant", fichier);
-                      e.target.value = "";
-                    }}
+                    onChange={gererChangementAvant}
                   />
                   <input
                     ref={inputApresRef}
@@ -148,31 +156,27 @@ export function PhotosIntervention({
                     accept="image/*"
                     capture="environment"
                     className="hidden"
-                    onChange={(e) => {
-                      const fichier = e.target.files?.[0];
-                      if (fichier) envoyerPhoto("apres", fichier);
-                      e.target.value = "";
-                    }}
+                    onChange={gererChangementApres}
                   />
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={pending || horsConnexion}
+                    disabled={pending || horsConnexion || enAttenteAvant}
                     title={horsConnexion ? "Indisponible hors connexion" : undefined}
-                    onClick={() => inputAvantRef.current?.click()}
+                    onClick={declencherAvant}
                   >
-                    {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />} Avant
+                    {pending || enAttenteAvant ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />} Avant
                   </Button>
                   <Button
                     type="button"
                     size="sm"
                     variant="outline"
-                    disabled={pending || horsConnexion}
+                    disabled={pending || horsConnexion || enAttenteApres}
                     title={horsConnexion ? "Indisponible hors connexion" : undefined}
-                    onClick={() => inputApresRef.current?.click()}
+                    onClick={declencherApres}
                   >
-                    {pending ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />} Après
+                    {pending || enAttenteApres ? <Loader2 className="size-3.5 animate-spin" /> : <Camera className="size-3.5" />} Après
                   </Button>
                 </div>
               )}

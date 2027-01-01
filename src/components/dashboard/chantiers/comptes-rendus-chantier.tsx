@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useTransition, useRef } from "react";
+import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 import { Mic, Sparkles, Loader2, Trash2, Camera, X } from "lucide-react";
 import { toast } from "sonner";
@@ -13,6 +13,7 @@ import {
 } from "@/app/dashboard/chantiers/actions";
 import { formatDateCourte, formatHeure } from "@/lib/utils";
 import { obtenirPosition, tamponnerPhoto } from "@/lib/photos/tampon";
+import { useCapturePhoto } from "@/lib/hooks/capture-photo";
 import type { Tables } from "@/lib/types/database";
 
 const MAX_PHOTOS = 5;
@@ -36,22 +37,19 @@ export function ComptesRendusChantier({
   const [structuration, startStructuration] = useTransition();
   const [enregistrement, startEnregistrement] = useTransition();
   const [suppression, startSuppression] = useTransition();
-  const inputPhotoRef = useRef<HTMLInputElement>(null);
 
-  async function ajouterPhotos(fichiers: FileList | null) {
-    if (!fichiers || fichiers.length === 0) return;
+  async function ajouterUnePhoto(fichierOriginal: File) {
     setGeolocalisation(true);
     const coords = await obtenirPosition();
     setGeolocalisation(false);
-    const nouvelles = await Promise.all(
-      Array.from(fichiers).map(async (f) => ({
-        fichier: await tamponnerPhoto(f, coords),
-        latitude: coords?.latitude ?? null,
-        longitude: coords?.longitude ?? null,
-      })),
+    const fichier = await tamponnerPhoto(fichierOriginal, coords);
+    setPhotos((p) =>
+      [...p, { fichier, latitude: coords?.latitude ?? null, longitude: coords?.longitude ?? null }].slice(0, MAX_PHOTOS),
     );
-    setPhotos((p) => [...p, ...nouvelles].slice(0, MAX_PHOTOS));
   }
+
+  const { inputRef: inputPhotoRef, declencher: declencherPhoto, gererChangementInputMultiple, enAttente } =
+    useCapturePhoto(ajouterUnePhoto);
 
   function retirerPhoto(index: number) {
     setPhotos((p) => p.filter((_, i) => i !== index));
@@ -132,10 +130,7 @@ export function ComptesRendusChantier({
                 capture="environment"
                 multiple
                 className="hidden"
-                onChange={(e) => {
-                  ajouterPhotos(e.target.files);
-                  e.target.value = "";
-                }}
+                onChange={gererChangementInputMultiple}
               />
               {photos.map((photo, i) => (
                 <span key={i} className="relative">
@@ -159,12 +154,12 @@ export function ComptesRendusChantier({
               {photos.length < MAX_PHOTOS && (
                 <button
                   type="button"
-                  onClick={() => inputPhotoRef.current?.click()}
-                  disabled={enCours || geolocalisation}
+                  onClick={declencherPhoto}
+                  disabled={enCours || geolocalisation || enAttente}
                   aria-label="Ajouter une photo"
                   className="flex size-14 items-center justify-center rounded-md border border-dashed border-border-strong text-muted-foreground hover:text-foreground disabled:opacity-50"
                 >
-                  {geolocalisation ? <Loader2 className="size-5 animate-spin" /> : <Camera className="size-5" />}
+                  {geolocalisation || enAttente ? <Loader2 className="size-5 animate-spin" /> : <Camera className="size-5" />}
                 </button>
               )}
             </div>

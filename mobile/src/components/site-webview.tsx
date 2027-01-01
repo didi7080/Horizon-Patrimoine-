@@ -2,11 +2,22 @@ import { useCallback, useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
+import * as ImagePicker from 'expo-image-picker';
 import { useFocusEffect } from 'expo-router';
-import WebView from 'react-native-webview';
+import WebView, { type WebViewMessageEvent } from 'react-native-webview';
 import { obtenirJetonPushPartage } from '@/lib/push-token';
 import { demanderPermissionCameraPartagee } from '@/lib/camera-permission';
 import { demanderPermissionLocalisationPartagee } from '@/lib/location-permission';
+
+/**
+ * Envoie (ou l'absence de résultat) à la page web, qui écoute cet événement pour
+ * reprendre son formulaire de compte-rendu/justificatif là où elle l'a laissé.
+ */
+function envoyerPhotoALaPage(webview: WebView | null, detail: { base64: string; mimeType: string } | null) {
+  webview?.injectJavaScript(
+    `window.dispatchEvent(new CustomEvent('artisanrdv:photo-recue', { detail: ${JSON.stringify(detail)} })); true;`,
+  );
+}
 
 /** Un onglet = une page du site ArtisanRDV en plein écran, avec les mêmes intégrations natives (retour Android, push, hors-ligne). */
 export function SiteWebView({ url }: { url: string }) {
@@ -54,6 +65,30 @@ export function SiteWebView({ url }: { url: string }) {
     setCleRechargement((n) => n + 1);
   }, []);
 
+  // Pont photo : la page web ne peut pas utiliser son <input type="file" capture> directement
+  // (le retour de l'appareil photo se perd parfois dans une WebView Android), elle demande donc
+  // une photo par message, et on la lui renvoie en injectant un événement avec les données en base64.
+  const onMessage = useCallback((event: WebViewMessageEvent) => {
+    let message: { type?: string } = {};
+    try {
+      message = JSON.parse(event.nativeEvent.data);
+    } catch {
+      return;
+    }
+    if (message.type !== 'artisanrdv:demander-photo') return;
+
+    ImagePicker.launchCameraAsync({ mediaTypes: ['images'], base64: true, quality: 0.8 })
+      .then((resultat) => {
+        const photo = !resultat.canceled ? resultat.assets[0] : null;
+        if (!photo?.base64) {
+          envoyerPhotoALaPage(webviewRef.current, null);
+          return;
+        }
+        envoyerPhotoALaPage(webviewRef.current, { base64: photo.base64, mimeType: photo.mimeType ?? 'image/jpeg' });
+      })
+      .catch(() => envoyerPhotoALaPage(webviewRef.current, null));
+  }, []);
+
   if (erreurChargement) {
     return (
       <SafeAreaView style={styles.conteneur} edges={['top', 'bottom']}>
@@ -83,6 +118,7 @@ export function SiteWebView({ url }: { url: string }) {
         onNavigationStateChange={(etat) => {
           peutRevenirEnArriere.current = etat.canGoBack;
         }}
+        onMessage={onMessage}
         startInLoadingState
         renderLoading={() => (
           <View style={styles.chargement}>

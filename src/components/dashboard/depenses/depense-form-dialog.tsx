@@ -16,6 +16,7 @@ import {
 } from "@/components/ui/dialog";
 import { creerDepense, lireJustificatifDepense } from "@/app/dashboard/depenses/actions";
 import { CATEGORIES_DEPENSE } from "@/lib/depenses/types";
+import { useCapturePhoto } from "@/lib/hooks/capture-photo";
 
 export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean }) {
   const router = useRouter();
@@ -30,10 +31,11 @@ export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean
   const [montant, setMontant] = useState("");
   const [categorie, setCategorie] = useState("");
   const [description, setDescription] = useState("");
+  const [justificatifNatif, setJustificatifNatif] = useState<File | null>(null);
 
-  function onFichierChange(e: React.ChangeEvent<HTMLInputElement>) {
-    const fichier = e.target.files?.[0];
-    if (!fichier || !fichier.type.startsWith("image/") || fichier.type === "image/heic") return;
+  function traiterJustificatif(fichier: File) {
+    if (!fichier.type.startsWith("image/") || fichier.type === "image/heic") return;
+    setJustificatifNatif(fichier);
 
     const donnees = new FormData();
     donnees.set("justificatif", fichier);
@@ -51,9 +53,17 @@ export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean
     });
   }
 
+  const { declencher, enAttente, dansAppliNative } = useCapturePhoto(traiterJustificatif);
+
+  function onFichierChange(e: React.ChangeEvent<HTMLInputElement>) {
+    const fichier = e.target.files?.[0];
+    if (fichier) traiterJustificatif(fichier);
+  }
+
   function onSubmit(e: React.FormEvent<HTMLFormElement>) {
     e.preventDefault();
     const formData = new FormData(e.currentTarget);
+    if (justificatifNatif) formData.set("justificatif", justificatifNatif);
     startTransition(async () => {
       const resultat = await creerDepense(formData);
       if (!resultat.ok) {
@@ -72,6 +82,7 @@ export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean
     setDescription("");
     setPreRempli(false);
     setErreur(null);
+    setJustificatifNatif(null);
   }
 
   return (
@@ -99,8 +110,14 @@ export function DepenseFormDialog({ estSalarie = false }: { estSalarie?: boolean
               accept="image/*"
               capture="environment"
               onChange={onFichierChange}
+              onClick={(e) => {
+                if (dansAppliNative) {
+                  e.preventDefault();
+                  declencher();
+                }
+              }}
             />
-            {lecture && (
+            {(lecture || enAttente) && (
               <p className="flex items-center gap-1.5 text-xs text-muted-foreground">
                 <Loader2 className="size-3.5 animate-spin" /> Lecture du justificatif par l&apos;IA...
               </p>
