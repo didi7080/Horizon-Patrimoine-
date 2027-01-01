@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useTransition, useRef } from "react";
+import { useRouter } from "next/navigation";
 import { Mic, Sparkles, Loader2, Trash2, Camera, X } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
@@ -27,6 +28,7 @@ export function ComptesRendusChantier({
   chantierId: string;
   comptesRendus: CompteRenduAvecPhotos[];
 }) {
+  const router = useRouter();
   const [brouillon, setBrouillon] = useState("");
   const [photos, setPhotos] = useState<PhotoAjoutee[]>([]);
   const [geolocalisation, setGeolocalisation] = useState(false);
@@ -88,13 +90,18 @@ export function ComptesRendusChantier({
       setPhotos([]);
       setStructure(null);
       toast.success("Compte-rendu enregistré");
+      router.refresh();
     });
   }
 
   function supprimer(id: string) {
     startSuppression(async () => {
       const resultat = await supprimerCompteRendu(id, chantierId);
-      if (!resultat.ok) toast.error(resultat.erreur);
+      if (!resultat.ok) {
+        toast.error(resultat.erreur);
+        return;
+      }
+      router.refresh();
     });
   }
 
