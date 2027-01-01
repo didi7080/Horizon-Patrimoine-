@@ -10,11 +10,15 @@ import { obtenirJetonPushPartage } from '@/lib/push-token';
 import { demanderPermissionCameraPartagee } from '@/lib/camera-permission';
 import { demanderPermissionLocalisationPartagee } from '@/lib/location-permission';
 
+type DetailPhoto = { base64: string; mimeType: string } | { erreur: string } | null;
+
 /**
- * Envoie (ou l'absence de résultat) à la page web, qui écoute cet événement pour
- * reprendre son formulaire de compte-rendu/justificatif là où elle l'a laissé.
+ * Envoie (ou l'absence de résultat, ou une erreur) à la page web, qui écoute cet événement
+ * pour reprendre son formulaire de compte-rendu/justificatif là où elle l'a laissé. Le cas
+ * erreur (plutôt qu'un simple null silencieux) permet d'afficher un message exploitable côté
+ * web si le pont échoue à nouveau, au lieu d'un blocage silencieux du bouton.
  */
-function envoyerPhotoALaPage(webview: WebView | null, detail: { base64: string; mimeType: string } | null) {
+function envoyerPhotoALaPage(webview: WebView | null, detail: DetailPhoto) {
   webview?.injectJavaScript(
     `window.dispatchEvent(new CustomEvent('artisanrdv:photo-recue', { detail: ${JSON.stringify(detail)} })); true;`,
   );
@@ -29,15 +33,17 @@ const DIMENSION_MAX_TRANSFERT = 1600;
  * en silence sur les grosses images). Le tampon date/heure/position et la compression finale
  * se font de toute façon déjà côté web (lib/photos/tampon.ts) une fois la photo reçue.
  */
-async function reduirePourTransfert(photo: ImagePicker.ImagePickerAsset): Promise<{ base64: string; mimeType: string } | null> {
-  const plusGrandCote = Math.max(photo.width, photo.height);
+async function reduirePourTransfert(photo: ImagePicker.ImagePickerAsset): Promise<DetailPhoto> {
+  const largeur = photo.width || 0;
+  const hauteur = photo.height || 0;
+  const plusGrandCote = Math.max(largeur, hauteur);
   const echelle = plusGrandCote > DIMENSION_MAX_TRANSFERT ? DIMENSION_MAX_TRANSFERT / plusGrandCote : 1;
   const actions =
-    echelle < 1
-      ? [{ resize: photo.width >= photo.height ? { width: Math.round(photo.width * echelle) } : { height: Math.round(photo.height * echelle) } }]
+    echelle < 1 && echelle > 0
+      ? [{ resize: largeur >= hauteur ? { width: Math.round(largeur * echelle) } : { height: Math.round(hauteur * echelle) } }]
       : [];
   const resultat = await manipulateAsync(photo.uri, actions, { compress: 0.7, format: SaveFormat.JPEG, base64: true });
-  if (!resultat.base64) return null;
+  if (!resultat.base64) return { erreur: 'la réduction de la photo n’a pas produit de données.' };
   return { base64: resultat.base64, mimeType: 'image/jpeg' };
 }
 
@@ -103,13 +109,18 @@ export function SiteWebView({ url }: { url: string }) {
       .then(async (resultat) => {
         const photo = !resultat.canceled ? resultat.assets[0] : null;
         if (!photo) {
+          // Annulation volontaire (retour sans valider) : pas une erreur, rien à signaler.
           envoyerPhotoALaPage(webviewRef.current, null);
           return;
         }
         const reduite = await reduirePourTransfert(photo);
         envoyerPhotoALaPage(webviewRef.current, reduite);
       })
-      .catch(() => envoyerPhotoALaPage(webviewRef.current, null));
+      .catch((err: unknown) =>
+        envoyerPhotoALaPage(webviewRef.current, {
+          erreur: err instanceof Error ? err.message : String(err),
+        }),
+      );
   }, []);
 
   if (erreurChargement) {

@@ -1,4 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from "react";
+import { toast } from "sonner";
 
 declare global {
   interface Window {
@@ -23,17 +24,27 @@ function fichierDepuisBase64(base64: string, mimeType: string): Promise<File> {
  * l'appareil photo dans une WebView Android (l'activité qui attend le callback peut être
  * recréée entre-temps). Dans un navigateur classique, le input caché reste utilisé tel quel.
  */
+const DELAI_SANS_REPONSE_MS = 20_000;
+
 export function useCapturePhoto(onPhoto: (fichier: File) => void) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [enAttente, setEnAttente] = useState(false);
+  const delaiSansReponseRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   useEffect(() => {
     if (!dansAppliNative()) return;
     function recevoir(e: Event) {
+      if (delaiSansReponseRef.current) clearTimeout(delaiSansReponseRef.current);
       setEnAttente(false);
-      const detail = (e as CustomEvent<{ base64: string; mimeType: string } | null>).detail;
+      const detail = (e as CustomEvent<{ base64: string; mimeType: string; erreur?: string } | null>).detail;
       if (!detail) return;
-      fichierDepuisBase64(detail.base64, detail.mimeType).then(onPhoto);
+      if (detail.erreur) {
+        toast.error(`Photo non récupérée : ${detail.erreur}`);
+        return;
+      }
+      fichierDepuisBase64(detail.base64, detail.mimeType)
+        .then(onPhoto)
+        .catch((err) => toast.error(`Photo non récupérée : ${err instanceof Error ? err.message : String(err)}`));
     }
     window.addEventListener("artisanrdv:photo-recue", recevoir);
     return () => window.removeEventListener("artisanrdv:photo-recue", recevoir);
@@ -43,6 +54,13 @@ export function useCapturePhoto(onPhoto: (fichier: File) => void) {
     if (dansAppliNative()) {
       setEnAttente(true);
       window.ReactNativeWebView!.postMessage(JSON.stringify({ type: "artisanrdv:demander-photo" }));
+      // Diagnostic : si l'appli native ne répond jamais du tout (aucun événement, même pas
+      // une erreur), le bouton resterait sinon bloqué en silence indéfiniment.
+      if (delaiSansReponseRef.current) clearTimeout(delaiSansReponseRef.current);
+      delaiSansReponseRef.current = setTimeout(() => {
+        setEnAttente(false);
+        toast.error("Photo non récupérée : aucune réponse de l'appareil photo natif.");
+      }, DELAI_SANS_REPONSE_MS);
     } else {
       inputRef.current?.click();
     }
