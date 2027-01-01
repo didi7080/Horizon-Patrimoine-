@@ -3,6 +3,7 @@ import { ActivityIndicator, BackHandler, Pressable, StyleSheet, Text, View } fro
 import { SafeAreaView } from 'react-native-safe-area-context';
 import * as SplashScreen from 'expo-splash-screen';
 import * as ImagePicker from 'expo-image-picker';
+import { manipulateAsync, SaveFormat } from 'expo-image-manipulator';
 import { useFocusEffect } from 'expo-router';
 import WebView, { type WebViewMessageEvent } from 'react-native-webview';
 import { obtenirJetonPushPartage } from '@/lib/push-token';
@@ -17,6 +18,27 @@ function envoyerPhotoALaPage(webview: WebView | null, detail: { base64: string; 
   webview?.injectJavaScript(
     `window.dispatchEvent(new CustomEvent('artisanrdv:photo-recue', { detail: ${JSON.stringify(detail)} })); true;`,
   );
+}
+
+const DIMENSION_MAX_TRANSFERT = 1600;
+
+/**
+ * Réduit la photo avant de la transmettre à la page web : une photo de smartphone à pleine
+ * résolution encodée en base64 peut peser plusieurs Mo de texte, trop pour un passage fiable
+ * par injectJavaScript (c'était justement la cause du problème précédent — le pont se bloquait
+ * en silence sur les grosses images). Le tampon date/heure/position et la compression finale
+ * se font de toute façon déjà côté web (lib/photos/tampon.ts) une fois la photo reçue.
+ */
+async function reduirePourTransfert(photo: ImagePicker.ImagePickerAsset): Promise<{ base64: string; mimeType: string } | null> {
+  const plusGrandCote = Math.max(photo.width, photo.height);
+  const echelle = plusGrandCote > DIMENSION_MAX_TRANSFERT ? DIMENSION_MAX_TRANSFERT / plusGrandCote : 1;
+  const actions =
+    echelle < 1
+      ? [{ resize: photo.width >= photo.height ? { width: Math.round(photo.width * echelle) } : { height: Math.round(photo.height * echelle) } }]
+      : [];
+  const resultat = await manipulateAsync(photo.uri, actions, { compress: 0.7, format: SaveFormat.JPEG, base64: true });
+  if (!resultat.base64) return null;
+  return { base64: resultat.base64, mimeType: 'image/jpeg' };
 }
 
 /** Un onglet = une page du site ArtisanRDV en plein écran, avec les mêmes intégrations natives (retour Android, push, hors-ligne). */
@@ -77,14 +99,15 @@ export function SiteWebView({ url }: { url: string }) {
     }
     if (message.type !== 'artisanrdv:demander-photo') return;
 
-    ImagePicker.launchCameraAsync({ mediaTypes: ['images'], base64: true, quality: 0.8 })
-      .then((resultat) => {
+    ImagePicker.launchCameraAsync({ mediaTypes: ['images'], quality: 0.8 })
+      .then(async (resultat) => {
         const photo = !resultat.canceled ? resultat.assets[0] : null;
-        if (!photo?.base64) {
+        if (!photo) {
           envoyerPhotoALaPage(webviewRef.current, null);
           return;
         }
-        envoyerPhotoALaPage(webviewRef.current, { base64: photo.base64, mimeType: photo.mimeType ?? 'image/jpeg' });
+        const reduite = await reduirePourTransfert(photo);
+        envoyerPhotoALaPage(webviewRef.current, reduite);
       })
       .catch(() => envoyerPhotoALaPage(webviewRef.current, null));
   }, []);

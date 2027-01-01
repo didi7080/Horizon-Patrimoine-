@@ -39,7 +39,8 @@ function construireCsp(pathname: string, nonce: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: https://*.supabase.co",
     "font-src 'self' data:",
-    "connect-src 'self' https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io https://challenges.cloudflare.com",
+    // data: nécessaire pour convertir en Blob (fetch) la photo reçue de l'appli native via le pont caméra.
+    "connect-src 'self' data: https://*.supabase.co https://*.sentry.io https://*.ingest.sentry.io https://challenges.cloudflare.com",
     "frame-src https://challenges.cloudflare.com",
     "object-src 'none'",
     "base-uri 'self'",
