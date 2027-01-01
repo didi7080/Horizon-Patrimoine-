@@ -6,6 +6,7 @@ import { useFocusEffect } from 'expo-router';
 import WebView from 'react-native-webview';
 import { obtenirJetonPushPartage } from '@/lib/push-token';
 import { demanderPermissionCameraPartagee } from '@/lib/camera-permission';
+import { demanderPermissionLocalisationPartagee } from '@/lib/location-permission';
 
 /** Un onglet = une page du site ArtisanRDV en plein écran, avec les mêmes intégrations natives (retour Android, push, hors-ligne). */
 export function SiteWebView({ url }: { url: string }) {
@@ -20,6 +21,7 @@ export function SiteWebView({ url }: { url: string }) {
       jetonPushRef.current = token;
     });
     demanderPermissionCameraPartagee();
+    demanderPermissionLocalisationPartagee();
   }, []);
 
   // N'intercepte le bouton retour Android que lorsque cet onglet est affiché : avec NativeTabs,
